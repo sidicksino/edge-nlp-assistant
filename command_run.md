@@ -245,3 +245,53 @@ python scripts/benchmark.py F16
 ```
 
 **Result:** ✅ all three models 100% accuracy, 100% search top-3. Old results kept in `results_v1_semantic.csv`
+
+---
+
+# Desktop app (extension, see docs/DESKTOP_PLAN.md)
+
+## Desktop Phase 1 — Inspection and embedding test
+
+No commands for you. Claude converted MiniLM to GGUF in a scratch folder and compared it with the PyTorch version.
+
+**Result:** ✅ identical embeddings (cosine 1.0000 on 99 chunks), identical search (100% / 90%); indexing 1.8 s for the 15-page PDF, 3 ms per question, ~220 MB. Plan written in `docs/DESKTOP_PLAN.md`, decision D-23
+
+## Desktop Phase 2 — Tauri foundation
+
+### Install Rust (project root)
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env" && rustc --version && cargo --version
+```
+
+**Result:** ✅ rustc 1.100.1, cargo 1.100.1
+
+### Create the Tauri + React + TypeScript app
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge" && npm create tauri-app@latest desktop -- --template react-ts --manager npm --identifier com.sinoedge.desktop --yes
+cd ~/Desktop/Projects/"SINO Edge"/desktop && npm install
+```
+
+**Result:** ✅ `desktop/` created (create-tauri-app 4.7.5), 27 packages, 0 vulnerabilities. Claude renamed it to SINO Edge, set the window (1320×840, min 1024×680, macOS overlay title bar) and compiled the Rust shell (`cargo build`, 50 s, no errors)
+
+### Tailwind, icons, fonts, shadcn/ui (inside `desktop/`)
+
+```bash
+npm install -D tailwindcss @tailwindcss/vite @types/node
+npm install lucide-react @fontsource-variable/inter @fontsource-variable/jetbrains-mono
+npx shadcn@latest init -d
+npx shadcn@latest add button card badge input textarea progress switch select tooltip dropdown-menu dialog scroll-area separator tabs sonner skeleton chart -y
+```
+
+**Result:** ✅ Tailwind v4 found, shadcn 4.23.1 initialised, 17 UI components added, 0 vulnerabilities. (The `fsevents` install-script warning is harmless: it is a macOS file-watching helper.)
+
+### Check: build and open the app window (inside `desktop/`)
+
+```bash
+npm run build
+npm run tauri dev
+```
+
+**Result:** ✅ after two fixes by Claude: shadcn 4.23.1 wrote `import { cn } from "cn"` in all 16 components (fixed to `@/lib/utils`) and one unused import failed the strict type check. Frontend builds in 0.15 s; `tauri dev` opens the **SINO Edge** window (Vite 8 on port 1420, Rust shell `target/debug/sino-edge`). Still the template page; Phase 3 replaces it

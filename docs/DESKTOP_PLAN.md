@@ -1,0 +1,97 @@
+# SINO Edge Desktop — Plan
+
+An installable desktop app for macOS and Windows, built **on top of** the existing
+project. The Streamlit app, the scripts and the course work stay unchanged.
+
+Status: Phase 1 done (2026-12-03). Decisions: [DECISIONS.md](DECISIONS.md) D-23.
+
+## 1. What already exists (reused, not rewritten)
+
+| Part | File | Reused as |
+|---|---|---|
+| PDF reading + 500/100 chunking | `sino_edge/document.py` | as is |
+| Hybrid search (MiniLM + BM25) | `sino_edge/retrieval.py` | as is; the embedder is swappable |
+| Qwen2.5-1.5B GGUF loading + streaming | `sino_edge/llm.py` | as is |
+| Prompt + answer pipeline | `sino_edge/rag.py` | as is |
+| Settings | `sino_edge/config.py` | as is; paths become per-user folders |
+| Our GGUF models (Q4_K_M, Q8_0) | `models/` | shipped as downloads |
+
+Note: the ChatGPT prompt said the project has FastAPI, BGE-M3 and FAISS. It does
+not. BGE-M3 was excluded on purpose (project rule), and NumPy + BM25 search
+already scores 100% / 90% on our tests, so FAISS would add size without benefit.
+
+## 2. Architecture
+
+```
+SINO Edge.app / SINO Edge.exe   (Tauri 2: Rust shell + system web view)
+│   React + TypeScript + Tailwind + shadcn/ui  — the new interface
+│
+│   starts on launch, stops on exit ───────────────┐
+│   HTTP + streaming on 127.0.0.1 only,            │
+│   random free port, secret token per launch      ▼
+└──────────────────────────────►  sino-backend  (Python, PyInstaller "sidecar")
+                                   FastAPI  (new, thin layer)
+                                   └── sino_edge/  (existing code)
+                                       ├── document.py   PDF → chunks
+                                       ├── retrieval.py  MiniLM (GGUF) + BM25
+                                       ├── llm.py        Qwen GGUF via llama.cpp
+                                       └── rag.py        prompt → answer
+                                   SQLite: documents, conversations, settings
+                                   one .npy file of embeddings per document
+```
+
+Per-user data folder (not inside the app):
+macOS `~/Library/Application Support/SINO Edge/`, Windows `%APPDATA%\SINO Edge\`
+→ `models/`, `documents/`, `index/`, `sino.db`, `logs/`.
+
+Cloud (AWS or Azure, decided in Phase 11): a **static** website + file storage for
+the installers, the model files and the updater file `latest.json`. No server, no
+LLM and no user documents in the cloud.
+
+## 3. Key decisions in simple words
+
+1. **Tauri, not Electron.** Tauri uses the browser engine already in the OS, so the
+   app is small and uses much less RAM.
+2. **A thin FastAPI layer, not a new backend.** It only turns the existing
+   functions into web requests the interface can call.
+3. **No PyTorch in the installer** (it is 619 MB). The desktop app runs the
+   **same MiniLM model** through llama.cpp, which we already ship for Qwen.
+   PyTorch stays on the development Mac for Streamlit and the scripts.
+   Test (2026-12-03): MiniLM converted to GGUF (f32, 91 MB) gives **identical**
+   embeddings (cosine 1.0000 on all 99 chunks) and identical search results
+   (100% / 90%). Cost: indexing the 15-page PDF takes 1.8 s instead of 0.5 s
+   (once per document, in the background); a question takes 3 ms; ~220 MB RAM.
+4. **Models are downloaded on first launch**, not inside the installer: Q4_K_M
+   (0.99 GB, default) and optional Q8_0 (1.65 GB). F16 (3.1 GB) is not offered.
+   After that, everything works offline.
+5. **Local API safety:** listens on 127.0.0.1 only, picks a free port (no port
+   conflicts), and every request needs a secret token created at each launch.
+6. **Builds:** macOS on this Mac; Windows with GitHub Actions (Windows runner),
+   tested by Sidick on a Windows PC. Unsigned for now (one-time security warning),
+   ready to sign later.
+
+## 4. Phases (two per push, each tested before hand-over)
+
+| # | Phase | Done when |
+|---|---|---|
+| 1 | Inspect project, architecture, embedding test | ✅ this document + D-23 |
+| 2 | Tauri + React + TS foundation in `desktop/` | ✅ window opens with `npm run tauri dev` (2026-12-03) |
+| 3 | Interface design: navigation, 6 screens with sample data, dark/light | all screens look finished with fake data |
+| 4 | FastAPI layer over `sino_edge/` | API tests pass: health, import PDF, ask (streaming), list docs |
+| 5 | Backend starts/stops with the app | open app → backend ready, close app → process gone |
+| 6 | Screens connected to real AI | ask a question in the app, correct answer + sources |
+| 7 | Document library + model manager | import/delete PDFs, download/delete models with progress |
+| 8 | Offline test | full flow with Wi-Fi off |
+| 9 | Performance monitor + tuning | RAM, CPU, first token, tokens/s, search time shown live |
+| 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | installs and runs on a clean Mac and on Sidick's Windows PC |
+| 11 | Download website + model hosting + updates | download → install → model download → offline use |
+
+## 5. Known risks
+
+| Risk | Plan |
+|---|---|
+| llama-cpp-python must be compiled on Windows | build in GitHub Actions with MSVC; CPU-only build |
+| PyInstaller + llama.cpp native libraries | test the frozen backend on its own before bundling |
+| Unsigned apps show warnings | document the one-time "Open anyway" steps on the website |
+| Mac build is ARM only | add an Intel build in CI later if needed |
+| Course Steps 19–22 still open | done after the desktop app (Sidick's choice, 2026-12-03) |

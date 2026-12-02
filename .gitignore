@@ -26,3 +26,9 @@ my_document.pdf
 .claude/
 .DS_Store
 .vscode/
+
+# --- Desktop app (Tauri) build output ---
+desktop/node_modules/
+desktop/dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/schemas/
