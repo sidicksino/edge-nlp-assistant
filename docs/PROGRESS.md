@@ -59,6 +59,7 @@ The cached MiniLM is a convenience only. **Step 9 is not done** until it is test
 | Created `docs/` (7 files) and root `README.md` | Files in the repo |
 | Installed CMake 4.5.1 | `cmake --version` |
 | Git repository initialized; first commit `be66dc5` (README) pushed to `origin/main` (`github.com/sidicksino/edge-nlp-assistant`) | `git log`, `git remote -v` |
+| **First result — model sizes (Step 7):** F16 3.09 GB → Q8_0 1.65 GB → Q4_K_M 0.99 GB. Quantize time: Q8_0 1.4 s, Q4_K_M 8.7 s | `ls -l models/`, llama-quantize log |
 | Created `.gitignore` (llama.cpp/, models, venv, PDF, …) | File in the repo |
 
 | Created `original-model/`, `models/` and `.venv` (Python 3.12.16) | `python --version` inside `(.venv)` |
@@ -72,10 +73,10 @@ The cached MiniLM is a convenience only. **Step 9 is not done** until it is test
 | 1 | Install Python, VS Code, build tools | ✅ Python 3.12.16, VS Code, clang, CMake 4.5.1 |
 | 2 | Create the project folder and venv | ✅ `original-model/`, `models/`, `.venv` (Python 3.12.16), Git + `.gitignore` |
 | 3 | Install Python tools and `requirements.txt` | ✅ All 8 packages import; `requirements.txt` pinned; llama-cpp-python 0.3.38 built with Metal (CPU is still forced with `n_gpu_layers=0`) |
-| 4 | Download the original Qwen2.5-1.5B-Instruct | 🟡 In progress: config and tokenizer files present; `model.safetensors` (~3.1 GB) still downloading |
-| 5 | Clone and build llama.cpp | ⬜ |
-| 6 | Convert to F16 GGUF | ⬜ |
-| 7 | Quantize to Q8_0 and Q4_K_M | ⬜ |
+| 4 | Download the original Qwen2.5-1.5B-Instruct | ✅ `model.safetensors` = 3,087,467,144 bytes (2.9 GiB, stored as **bfloat16**), plus config and tokenizer files, from the official `Qwen/Qwen2.5-1.5B-Instruct` |
+| 5 | Clone and build llama.cpp | ✅ Cloned into `SINO Edge/llama.cpp/` and built (ggml 1.1.1, commit `18264f8`); `llama-quantize --help` and `convert_hf_to_gguf.py --help` both work. ✅ Conversion venv `llama.cpp/.venv` (torch 2.11.0, transformers 4.57.6, gguf 0.19.0) |
+| 6 | Convert to F16 GGUF | ✅ `qwen2.5-1.5b-instruct-f16.gguf` = 3,093,669,536 bytes (2,944.68 MiB, 16.00 bits per weight) |
+| 7 | Quantize to Q8_0 and Q4_K_M | ✅ `q8_0` = 1,646,573,216 bytes (1,564.62 MiB, 8.50 BPW, 1.88× smaller); `q4_k_m` = 986,048,672 bytes (934.69 MiB, 5.08 BPW, **3.14× smaller**) |
 | 8 | Test the quantized LLM | ⬜ |
 | 9 | Test the embedding model | ⬜ |
 | 10 | Choose the test PDF (English, 5–15 pages) | ⬜ |
@@ -96,4 +97,4 @@ Other deliverables: report ⬜ · presentation practice ⬜
 
 ## 5. Next action
 
-Finish Step 4 (download). Step 5 (build llama.cpp) can run at the same time. See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
+Step 8 (test the Q4_K_M model) and Step 9 (test MiniLM embeddings). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).

@@ -22,7 +22,7 @@ Status keys: ✅ decided · 🟡 proposed (confirm before the related step) · �
 
 | ID | Proposal | Alternatives | Why it matters |
 |----|----------|--------------|----------------|
-| D-05 🟡 | Install llama.cpp's **conversion requirements in a separate venv** (`llama.cpp/.venv`), not the app venv. Used only for Step 6 | One venv (the PDF troubleshooting implies this) | llama.cpp pins torch/transformers versions that can clash with sentence-transformers. Same result, fewer conflicts |
+| D-05 🟡 | Install llama.cpp's **conversion requirements in a separate venv** (`llama.cpp/.venv`), not the app venv. Used only for Step 6 | One venv (the PDF troubleshooting implies this) | **Confirmed need:** llama.cpp's convert requirements pin `torch==2.11.0`, while the app uses `torch==2.15.0`. A shared venv would downgrade the app's torch |
 | D-07 🟡 | Benchmark with **`n_threads=8`** (the M1 Pro performance cores), the same for all 3 runs | 10 (all cores) | The PDF says "close to the number of cores". The 2 efficiency cores can make timing noisy. **Hardware-dependent** |
 | D-08 🟡 | Code layout: `sino_edge/` package + `scripts/` + `app.py`; test file `tests.csv` (`question,keyword`) | Single scripts; `tests.json` | The PDF names the file only "tests", with no format |
 | D-14 🟡 | Accuracy = **case-insensitive** keyword substring match | Exact case | The PDF says "contains the keyword"; case is not specified |
