@@ -22,6 +22,7 @@ Project26_Complete_Guide*.pdf
 # test document (third-party copyright, kept local)
 my_document.pdf
 
-# --- OS / editor ---
+# --- OS / editor / local tools ---
+.claude/
 .DS_Store
 .vscode/

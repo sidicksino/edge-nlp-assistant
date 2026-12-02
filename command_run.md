@@ -196,3 +196,11 @@ cat results.csv
 | F16 | 3.09 GB | 1.26 s | 2,916 MB | 30.6 | 11.5 | 70% | 80% |
 | Q8_0 | 1.65 GB | 2.20 s | 2,039 MB | 51.9 | 13.8 | 80% | 80% |
 | Q4_K_M | 0.99 GB | 1.33 s | 1,353 MB | 70.3 | 12.2 | 60% | 80% |
+
+### Step 17 — Streamlit dashboard (app venv, project root)
+
+```bash
+streamlit run app.py            # opens http://localhost:8501
+```
+
+**Result:** ✅ tested in a browser before hand-over: 3 tabs work (Chat, Compare models, Live stats). Sample PDF → 15 pages, 99 chunks; correct answers ("8 heads", "d_model 512"); "I do not know" for the World Cup question; uploaded test PDF answered correctly; no errors in the log
