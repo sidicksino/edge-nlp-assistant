@@ -1,0 +1,115 @@
+# SINO Edge — Setup
+
+> **Status:** nothing below has been run yet (see [PROGRESS.md](PROGRESS.md)). The commands are the plan for PDF Steps 1–9, 17, 18 and 22. Verify each "Done when" check before continuing.
+> Target machine: macOS (Apple M1 Pro, 32 GB RAM). Project root: `~/Desktop/Projects/SINO Edge`.
+
+The folder name contains a **space**, so always quote it: `"SINO Edge"`.
+
+## Part 1 — Local setup (offline-capable)
+
+### Step 1 — Build tools
+
+```bash
+xcode-select --install          # skip if it says the tools are already installed
+brew install cmake
+python3.12 --version            # must be ≥ 3.10
+cmake --version
+```
+
+### Step 2 — Folders, venv, Git
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge"
+mkdir -p original-model models
+python3.12 -m venv .venv
+source .venv/bin/activate       # the prompt shows (.venv)
+```
+
+Git is already set up (remote `sidicksino/edge-nlp-assistant`, branch `main`). The `.gitignore` already excludes `llama.cpp/`, `original-model/`, `models/`, `*.gguf`, `.venv/`, the assignment PDF and `.DS_Store`.
+
+### Step 3 — Python packages
+
+```bash
+pip install --upgrade pip
+pip install llama-cpp-python sentence-transformers pypdf streamlit pandas numpy psutil huggingface_hub
+pip freeze > requirements.txt   # or keep a short hand-written list (decided at Step 3)
+```
+
+### Step 4 — Original model (~3 GB)
+
+```bash
+hf download Qwen/Qwen2.5-1.5B-Instruct --local-dir original-model
+ls -lh original-model           # .safetensors, config.json, tokenizer files
+```
+
+(On older `huggingface_hub` versions, the command is `huggingface-cli download …`.)
+
+### Step 5 — llama.cpp (inside the project, git-ignored)
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge"
+deactivate                      # leave the app venv first
+git clone https://github.com/ggml-org/llama.cpp
+cd llama.cpp
+cmake -B build
+cmake --build build --config Release -j 8
+python3.12 -m venv .venv && source .venv/bin/activate        # D-05 (separate venv)
+pip install -r requirements.txt
+python convert_hf_to_gguf.py --help
+./build/bin/llama-quantize --help
+```
+
+### Steps 6–7 — Convert and quantize
+
+```bash
+# still inside "SINO Edge/llama.cpp" with its venv active
+P=~/Desktop/Projects/"SINO Edge"
+python convert_hf_to_gguf.py "$P/original-model" --outtype f16 \
+  --outfile "$P/models/qwen2.5-1.5b-instruct-f16.gguf"
+./build/bin/llama-quantize "$P/models/qwen2.5-1.5b-instruct-f16.gguf" \
+  "$P/models/qwen2.5-1.5b-instruct-q8_0.gguf" Q8_0
+./build/bin/llama-quantize "$P/models/qwen2.5-1.5b-instruct-f16.gguf" \
+  "$P/models/qwen2.5-1.5b-instruct-q4_k_m.gguf" Q4_K_M
+ls -lh "$P/models"
+deactivate
+```
+
+### Steps 8–16
+
+These need code that has not been written yet. They will be added here as each script exists.
+
+### Step 17 — Run the dashboard
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge" && source .venv/bin/activate
+streamlit run app.py            # opens http://localhost:8501
+```
+
+### Step 18 — Offline mode
+
+```bash
+export HF_HUB_OFFLINE=1
+streamlit run app.py            # then turn Wi-Fi off and test
+```
+
+## Part 2 — Cloud deployment (online, not offline)
+
+Provider is still undecided (Q-01). Requirements: Ubuntu, ≥ 4 GB RAM, inbound TCP **8501**, **Q4_K_M only**.
+
+```bash
+# from the Mac
+ssh -i KEY.pem ubuntu@PUBLIC_IP
+# on the VM
+sudo apt update && sudo apt install -y python3 python3-venv python3-pip git build-essential cmake tmux
+git clone https://github.com/<your-username>/edge-nlp-assistant.git && cd edge-nlp-assistant
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+mkdir -p models
+# from the Mac (separate terminal)
+scp -i KEY.pem ~/Desktop/Projects/"SINO Edge"/models/qwen2.5-1.5b-instruct-q4_k_m.gguf ubuntu@PUBLIC_IP:~/edge-nlp-assistant/models/
+# on the VM, inside tmux
+streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+```
+
+Open `http://PUBLIC_IP:8501`, take screenshots, then **stop or delete the VM** after the demo.
+
+> A `pip freeze` made on macOS may contain Mac-only pins. Decide at Step 19 whether `requirements.txt` holds the short list of 8 packages (portable) or full pins.

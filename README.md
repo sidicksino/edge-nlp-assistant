@@ -56,4 +56,3 @@ Python 3.12 · llama.cpp · llama-cpp-python · Qwen2.5-1.5B-Instruct · sentenc
 ## Licenses
 
 Qwen2.5-1.5B-Instruct: Apache 2.0. all-MiniLM-L6-v2: Apache 2.0. llama.cpp: MIT.
-# edge-nlp-assistant

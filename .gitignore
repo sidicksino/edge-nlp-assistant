@@ -1,0 +1,25 @@
+# --- Large / local-only folders (never pushed) ---
+# llama.cpp is cloned and built inside the project, kept local
+llama.cpp/
+# original Qwen2.5-1.5B-Instruct weights (~3 GB)
+original-model/
+# our GGUF files (F16, Q8_0, Q4_K_M)
+models/
+*.gguf
+*.safetensors
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# --- App runtime data ---
+live_stats.csv
+
+# --- Personal / course material ---
+Project26_Complete_Guide*.pdf
+
+# --- OS / editor ---
+.DS_Store
+.vscode/

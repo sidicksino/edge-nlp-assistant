@@ -1,0 +1,97 @@
+# SINO Edge — Progress
+
+> **Rule:** an item is marked done only with evidence (a file, a command output, or a screenshot).
+> **Last verified:** 2026-12-02, by inspecting the folder and running read-only commands. **Deadline:** 2026-12-10 (8 days left).
+
+## 1. Current status
+
+**Phase: Documentation and foundation.** No code, environment or models exist yet.
+
+## 2. Verified facts
+
+### Project folder (inspected 2026-12-02)
+
+Before this documentation, the folder contained only:
+
+- `Project26_Complete_Guide (1).pdf` (52 KB, 18 pages): the assignment guide
+- `.DS_Store` (macOS metadata)
+
+It was **not** a Git repository at first (Sidick initialized it later the same day, see §3). There was no `.venv`, `original-model/`, `models/`, code, `requirements.txt`, `tests.csv` or `results.csv`.
+
+### Machine (read-only checks, 2026-12-02)
+
+| Item | Found | Evidence |
+|------|-------|----------|
+| CPU | Apple M1 Pro, 10 cores (8 performance + 2 efficiency) | `sysctl` |
+| RAM | 32 GB | `hw.memsize` |
+| Free disk | ~182 GB | `df -h` |
+| OS | macOS 27.2.1 | `sw_vers` |
+| Python 3.12 | ✅ 3.12.16 (`python3.12`) | `--version` |
+| Default `python3` | 3.14.7 (not used, D-04) | `--version` |
+| Homebrew | ✅ `/opt/homebrew/bin/brew` | `command -v` |
+| Git | ✅ | `command -v` |
+| Compiler | ✅ Apple clang 21, Xcode installed | `clang --version` |
+| VS Code | ✅ app installed (`code` CLI not on PATH; optional) | `/Applications` |
+| **CMake** | ✅ 4.5.1 (installed by Sidick on 2026-12-02 with `brew install cmake`) | `cmake --version` output |
+| llama.cpp | ❌ not cloned yet (planned: `SINO Edge/llama.cpp/`) | `ls` |
+| AWS / Azure CLI | ❌ not installed (optional; web console is enough) | `command -v` |
+| MiniLM in HF cache | ⚠️ `models--sentence-transformers--all-MiniLM-L6-v2` exists in `~/.cache/huggingface/hub` from earlier work | `ls` |
+| Ollama models | ⚠️ `qwen2.5:3b`, `bge-m3` present. **Excluded** from the workflow | `ollama list` |
+
+The cached MiniLM is a convenience only. **Step 9 is not done** until it is tested inside this project.
+
+### Decisions confirmed by Sidick (2026-12-02)
+
+- Project root is the `SINO Edge` folder (not a new `edge-nlp-assistant` subfolder).
+- The test PDF will be in **English**.
+- Python **3.12** for the virtual environment.
+- **NumPy** search, one PDF at a time.
+- llama.cpp is cloned **inside** the project (`SINO Edge/llama.cpp/`) and git-ignored, so it is never pushed. *(Changed from "next to the project".)*
+- GitHub repository name: **`edge-nlp-assistant`**.
+- Teacher has **confirmed** Project #26 is Sidick's.
+- Cloud provider: **undecided** (AWS or Azure).
+
+## 3. Completed work
+
+| Item | Evidence |
+|------|----------|
+| Read the full PDF (18 pages) | This documentation |
+| Created `docs/` (7 files) and root `README.md` | Files in the repo |
+| Installed CMake 4.5.1 | `cmake --version` |
+| Git repository initialized; first commit `be66dc5` (README) pushed to `origin/main` (`github.com/sidicksino/edge-nlp-assistant`) | `git log`, `git remote -v` |
+| Created `.gitignore` (llama.cpp/, models, venv, PDF, …) | File in the repo |
+
+Note: `docs/` and `.gitignore` are **not committed yet**.
+
+## 4. The 22 PDF steps
+
+| Step | Title | Status |
+|------|-------|--------|
+| 1 | Install Python, VS Code, build tools | ✅ Python 3.12.16, VS Code, clang, CMake 4.5.1 |
+| 2 | Create the project folder and venv | 🟡 Git and `.gitignore` done; folders and `.venv` not yet |
+| 3 | Install Python tools and `requirements.txt` | ⬜ |
+| 4 | Download the original Qwen2.5-1.5B-Instruct | ⬜ |
+| 5 | Clone and build llama.cpp | ⬜ |
+| 6 | Convert to F16 GGUF | ⬜ |
+| 7 | Quantize to Q8_0 and Q4_K_M | ⬜ |
+| 8 | Test the quantized LLM | ⬜ |
+| 9 | Test the embedding model | ⬜ |
+| 10 | Choose the test PDF (English, 5–15 pages) | ⬜ |
+| 11 | Read and chunk the PDF | ⬜ |
+| 12 | Embed and search | ⬜ |
+| 13 | LLM writes the answer | ⬜ |
+| 14 | Write 10 test questions | ⬜ |
+| 15 | Write the benchmark program | ⬜ |
+| 16 | Benchmark the 3 versions | ⬜ |
+| 17 | Streamlit dashboard (3 tabs) | ⬜ |
+| 18 | Offline test and backup video | ⬜ |
+| 19 | Put the work on GitHub | 🟡 Repo created and README pushed; code not yet |
+| 20 | Create the cloud machine | ⬜ (provider undecided) |
+| 21 | Open port 8501 | ⬜ |
+| 22 | Install and start on the cloud | ⬜ |
+
+Other deliverables: report ⬜ · presentation practice ⬜
+
+## 5. Next action
+
+Finish Step 2: create `original-model/`, `models/` and the Python 3.12 `.venv`. See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
