@@ -61,16 +61,18 @@ The cached MiniLM is a convenience only. **Step 9 is not done** until it is test
 | Git repository initialized; first commit `be66dc5` (README) pushed to `origin/main` (`github.com/sidicksino/edge-nlp-assistant`) | `git log`, `git remote -v` |
 | Created `.gitignore` (llama.cpp/, models, venv, PDF, …) | File in the repo |
 
-Note: `docs/` and `.gitignore` are **not committed yet**.
+| Created `original-model/`, `models/` and `.venv` (Python 3.12.16) | `python --version` inside `(.venv)` |
+| Docs and `.gitignore` committed and pushed (`c31e19e`) | `git push` output |
+| Installed Python packages: llama-cpp-python 0.3.38, sentence-transformers 6.3.0, torch 2.15.0, pypdf 7.2.0, streamlit 1.68.0, pandas 3.1.2, numpy 2.5.5, psutil 7.2.2, huggingface_hub 2.5.0 | Import check from `.venv` |
 
 ## 4. The 22 PDF steps
 
 | Step | Title | Status |
 |------|-------|--------|
 | 1 | Install Python, VS Code, build tools | ✅ Python 3.12.16, VS Code, clang, CMake 4.5.1 |
-| 2 | Create the project folder and venv | 🟡 Git and `.gitignore` done; folders and `.venv` not yet |
-| 3 | Install Python tools and `requirements.txt` | ⬜ |
-| 4 | Download the original Qwen2.5-1.5B-Instruct | ⬜ |
+| 2 | Create the project folder and venv | ✅ `original-model/`, `models/`, `.venv` (Python 3.12.16), Git + `.gitignore` |
+| 3 | Install Python tools and `requirements.txt` | ✅ All 8 packages import; `requirements.txt` pinned; llama-cpp-python 0.3.38 built with Metal (CPU is still forced with `n_gpu_layers=0`) |
+| 4 | Download the original Qwen2.5-1.5B-Instruct | 🟡 In progress: config and tokenizer files present; `model.safetensors` (~3.1 GB) still downloading |
 | 5 | Clone and build llama.cpp | ⬜ |
 | 6 | Convert to F16 GGUF | ⬜ |
 | 7 | Quantize to Q8_0 and Q4_K_M | ⬜ |
@@ -94,4 +96,4 @@ Other deliverables: report ⬜ · presentation practice ⬜
 
 ## 5. Next action
 
-Finish Step 2: create `original-model/`, `models/` and the Python 3.12 `.venv`. See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
+Finish Step 4 (download). Step 5 (build llama.cpp) can run at the same time. See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).

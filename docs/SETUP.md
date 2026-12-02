@@ -31,8 +31,7 @@ Git is already set up (remote `sidicksino/edge-nlp-assistant`, branch `main`). T
 
 ```bash
 pip install --upgrade pip
-pip install llama-cpp-python sentence-transformers pypdf streamlit pandas numpy psutil huggingface_hub
-pip freeze > requirements.txt   # or keep a short hand-written list (decided at Step 3)
+pip install -r requirements.txt   # the 8 PDF packages; versions get pinned after install
 ```
 
 ### Step 4 — Original model (~3 GB)
@@ -49,12 +48,12 @@ ls -lh original-model           # .safetensors, config.json, tokenizer files
 ```bash
 cd ~/Desktop/Projects/"SINO Edge"
 deactivate                      # leave the app venv first
-git clone https://github.com/ggml-org/llama.cpp
+git clone --depth 1 https://github.com/ggml-org/llama.cpp
 cd llama.cpp
 cmake -B build
 cmake --build build --config Release -j 8
 python3.12 -m venv .venv && source .venv/bin/activate        # D-05 (separate venv)
-pip install -r requirements.txt
+pip install -r requirements/requirements-convert_hf_to_gguf.txt
 python convert_hf_to_gguf.py --help
 ./build/bin/llama-quantize --help
 ```
