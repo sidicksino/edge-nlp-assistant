@@ -46,7 +46,7 @@ Status keys: ✅ decided · 🟡 proposed (confirm before the related step) · �
 |---|----------|-----------|
 | C-1 | Cloud RAM: Phase F and §6 say **≥ 4 GB**; Troubleshooting says **2 GB or more** | Follow **≥ 4 GB** (stricter; the app loads PyTorch + MiniLM + a 1 GB GGUF) |
 | C-2 | Folder name `edge-nlp-assistant` vs our `SINO Edge` | D-09 |
-| C-3 | Step 5: "on Apple chips the build uses the GPU automatically"; Step 8: run on the CPU | Build with Metal (default) but always run with `n_gpu_layers=0` for fair CPU measurements. Note: llama-cpp-python on macOS also builds with Metal by default; `n_gpu_layers=0` still keeps inference on the CPU |
+| C-3 | Step 5: "on Apple chips the build uses the GPU automatically"; Step 8: run on the CPU | Build with Metal (default) but always run with `n_gpu_layers=0`, `offload_kqv=False` and `op_offload=False` (all three are needed for a strict CPU run in llama-cpp-python 0.3.38) for fair CPU measurements. Note: llama-cpp-python on macOS also builds with Metal by default; `n_gpu_layers=0` still keeps inference on the CPU |
 | C-4 | Model sizes are "approximate" | Report the **measured** sizes from Step 7 |
 | C-5 | Version skew: GGUF files are made with the latest llama.cpp but run with the llama.cpp bundled in llama-cpp-python | Low risk for the Qwen2 architecture; if loading fails, update llama-cpp-python or rebuild it |
 | C-6 | Benchmarks run on an M1 Pro Mac; the cloud runs x86 Linux | The Compare tab shows **laptop** numbers. State this clearly in the report |

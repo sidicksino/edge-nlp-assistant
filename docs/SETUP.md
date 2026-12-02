@@ -73,7 +73,17 @@ ls -lh "$P/models"
 deactivate
 ```
 
-### Steps 8–16
+### Steps 8–9 — Smoke tests (app venv, from the project root)
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge" && source .venv/bin/activate
+python scripts/test_llm.py           # Step 8: 4-bit model answers on the CPU
+python scripts/test_embeddings.py    # Step 9: car/automobile > car/bananas
+```
+
+Shared settings (paths, threads, context, temperature) live in `sino_edge/config.py`.
+
+### Steps 10–16
 
 These need code that has not been written yet. They will be added here as each script exists.
 

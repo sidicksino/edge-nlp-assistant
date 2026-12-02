@@ -1,55 +1,130 @@
+# SINO Edge — Command Log
+
+Every command run so far, in order, with the result we got.
+Two Python environments are used:
+
+| Prompt shows | Environment | Used for |
+|---|---|---|
+| `(.venv)` in `SINO Edge/` | **App venv** (`SINO Edge/.venv`) | App, tests, benchmark |
+| `(.venv)` in `SINO Edge/llama.cpp/` | **Conversion venv** (`llama.cpp/.venv`) | Only Steps 6–7 |
+
+> Always check which folder you are in before running a command.
+
+---
+
+## Phase A — Prepare the computer
+
+### Step 1 — Build tools
+
+```bash
 brew install cmake
 cmake --version
+```
 
+**Result:** ✅ CMake 4.5.1
 
-Step 3: install the packages (in the (.venv) terminal)
+### Step 2 — Folders, Python environment, Git
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge"
+git init
+git branch -M main
+git remote add origin https://github.com/sidicksino/edge-nlp-assistant.git
+mkdir -p original-model models
+python3.12 -m venv .venv
+source .venv/bin/activate
+python --version
+```
+
+**Result:** ✅ Python 3.12.16, repo pushed to GitHub
+
+### Step 3 — Python packages (app venv)
+
+```bash
 pip install --upgrade pip
 pip install -r requirements.txt
+```
 
-This takes a few minutes. llama-cpp-python is compiled on your Mac, and PyTorch is a large download. Some yellow warnings are normal. It worked if there are no red ERROR lines and it ends with Successfully installed ....
+**Result:** ✅ llama-cpp-python 0.3.38, sentence-transformers 6.3.0, torch 2.15.0, pypdf 7.2.0, streamlit 1.68.0, pandas 3.1.2, numpy 2.5.5, psutil 7.2.2, huggingface_hub 2.5.0
 
+---
 
+## Phase B — Make our own quantized models
 
-Step 4: download the ORIGINAL model (~3 GB)
+### Step 4 — Download the ORIGINAL model (app venv)
+
+```bash
 hf download Qwen/Qwen2.5-1.5B-Instruct --local-dir original-model
 ls -lh original-model && du -sh original-model
+```
 
+**Result:** ✅ `model.safetensors` 3.09 GB (bfloat16) + config and tokenizer files
 
+### Step 5 — Build llama.cpp (inside the project, git-ignored)
 
-
-
-Step 5: clone and build llama.cpp (new terminal tab)
+```bash
 cd ~/Desktop/Projects/"SINO Edge"
 git clone --depth 1 https://github.com/ggml-org/llama.cpp
 cd llama.cpp && cmake -B build
 cmake --build build --config Release -j 8
+```
 
+Create the conversion venv (leave the app venv first):
+
+```bash
 deactivate
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements/requirements-convert_hf_to_gguf.txt
 python convert_hf_to_gguf.py --help | head -5
 ./build/bin/llama-quantize --help | head -5
+```
 
+**Result:** ✅ llama.cpp built (commit `18264f8`); conversion venv uses torch 2.11.0 (separate from the app's 2.15.0)
 
+### Step 6 — Convert to FP16 GGUF (conversion venv, in `llama.cpp/`)
 
-
-
-
-
-
-Step 6: convert the original model to FP16 GGUF
+```bash
 python convert_hf_to_gguf.py ../original-model --outtype f16 --outfile ../models/qwen2.5-1.5b-instruct-f16.gguf
-This takes 1–2 minutes and should end with a line like Model successfully exported to ../models/qwen2.5-1.5b-instruct-f16.gguf.
+```
 
+**Result:** ✅ `qwen2.5-1.5b-instruct-f16.gguf`, 3,093,669,536 bytes
 
+### Step 7 — Quantize to 8-bit and 4-bit (conversion venv, in `llama.cpp/`)
 
-
-
-
-Step 7: quantize to Q8_0 and Q4_K_M
+```bash
 ./build/bin/llama-quantize ../models/qwen2.5-1.5b-instruct-f16.gguf ../models/qwen2.5-1.5b-instruct-q8_0.gguf Q8_0
 ./build/bin/llama-quantize ../models/qwen2.5-1.5b-instruct-f16.gguf ../models/qwen2.5-1.5b-instruct-q4_k_m.gguf Q4_K_M
-Each run should end with lines like model size = ... MB and quant size = ... MB.
-
 ls -l ../models && ls -lh ../models
 deactivate
+```
+
+**Result:** ✅
+
+| File | Bytes | Bits per weight | vs F16 |
+|---|---|---|---|
+| F16 | 3,093,669,536 | 16.00 | — |
+| Q8_0 | 1,646,573,216 | 8.50 | 1.88× smaller |
+| Q4_K_M | 986,048,672 | 5.08 | 3.14× smaller |
+
+### Step 8 — Test the quantized LLM (app venv, project root)
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge" && source .venv/bin/activate
+python scripts/test_llm.py
+```
+
+**Result:** ✅ Q4_K_M on CPU loaded in 1.61 s; correct one-sentence answer; 38 tokens in 0.67 s (56.6 tokens/s)
+
+### Step 9 — Test the embedding model (app venv, project root)
+
+```bash
+python scripts/test_embeddings.py
+```
+
+**Result:** ✅ car↔automobile 0.806 vs car↔bananas 0.041 → PASS
+
+---
+
+## Next
+
+Phase C — Step 10 (choose the test PDF) and Step 11 (read and chunk it).

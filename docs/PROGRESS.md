@@ -77,8 +77,8 @@ The cached MiniLM is a convenience only. **Step 9 is not done** until it is test
 | 5 | Clone and build llama.cpp | ✅ Cloned into `SINO Edge/llama.cpp/` and built (ggml 1.1.1, commit `18264f8`); `llama-quantize --help` and `convert_hf_to_gguf.py --help` both work. ✅ Conversion venv `llama.cpp/.venv` (torch 2.11.0, transformers 4.57.6, gguf 0.19.0) |
 | 6 | Convert to F16 GGUF | ✅ `qwen2.5-1.5b-instruct-f16.gguf` = 3,093,669,536 bytes (2,944.68 MiB, 16.00 bits per weight) |
 | 7 | Quantize to Q8_0 and Q4_K_M | ✅ `q8_0` = 1,646,573,216 bytes (1,564.62 MiB, 8.50 BPW, 1.88× smaller); `q4_k_m` = 986,048,672 bytes (934.69 MiB, 5.08 BPW, **3.14× smaller**) |
-| 8 | Test the quantized LLM | ⬜ |
-| 9 | Test the embedding model | ⬜ |
+| 8 | Test the quantized LLM | ✅ `scripts/test_llm.py`: Q4_K_M on CPU (8 threads, ctx 2048, no GPU offload) loaded in 1.61 s, gave a correct one-sentence answer, 38 tokens in 0.67 s (56.6 tokens/s) |
+| 9 | Test the embedding model | ✅ `scripts/test_embeddings.py`: 384-dim vectors; car↔automobile **0.806** vs car↔bananas **0.041** → PASS |
 | 10 | Choose the test PDF (English, 5–15 pages) | ⬜ |
 | 11 | Read and chunk the PDF | ⬜ |
 | 12 | Embed and search | ⬜ |
@@ -97,4 +97,4 @@ Other deliverables: report ⬜ · presentation practice ⬜
 
 ## 5. Next action
 
-Step 8 (test the Q4_K_M model) and Step 9 (test MiniLM embeddings). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
+Step 10 (choose the English test PDF) and Step 11 (read and chunk it). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
