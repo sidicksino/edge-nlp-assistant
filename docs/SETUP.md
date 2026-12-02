@@ -97,9 +97,17 @@ python scripts/test_search.py   # Step 12: top-3 chunks for a known question
 python scripts/test_rag.py      # Step 13: answer + "I do not know" check
 ```
 
-### Steps 14–16
+### Steps 14–16 — Test set and benchmark
 
-These need code that has not been written yet. They will be added here as each script exists.
+`tests.csv` holds the 10 `question,keyword` pairs. Run each model **in its own command** (fair memory):
+
+```bash
+python scripts/benchmark.py Q4_K_M
+python scripts/benchmark.py Q8_0
+python scripts/benchmark.py F16
+```
+
+Each run appends 1 row to `results.csv` and 10 rows to `results_details.csv`.
 
 ### Step 17 — Run the dashboard
 

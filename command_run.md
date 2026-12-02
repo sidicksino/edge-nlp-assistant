@@ -160,3 +160,21 @@ python scripts/test_rag.py "What optimizer was used to train the Transformer?"
 ```
 
 **Result:** ✅ "8 heads" answered correctly; World Cup question → "I do not know" (correct). ⚠️ Optimizer question → "I do not know" because search ranked the Adam chunk #17 (no invented answer)
+
+---
+
+## Phase D — Measure
+
+### Step 14 — 10 test questions
+
+`tests.csv`: 10 question,keyword pairs from the paper.
+
+**Result:** ✅ 10 pairs, every keyword verified in the PDF
+
+### Step 15 — Benchmark the 4-bit model (app venv, project root)
+
+```bash
+python scripts/benchmark.py Q4_K_M
+```
+
+**Result:** ✅ first row in `results.csv`: accuracy 60%, retrieval 80%, load 1.73 s, 12.05 tokens/s (writing 70.75), first token 1.32 s. Memory figure (2,015 MB) inflated by memory-mapping, to be re-measured

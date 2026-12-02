@@ -83,8 +83,8 @@ The cached MiniLM is a convenience only. **Step 9 is not done** until it is test
 | 11 | Read and chunk the PDF | ✅ `scripts/test_chunking.py`: 15/15 pages with text, 39,597 chars → **99 chunks** (500 chars, 100 overlap); overlap check PASS |
 | 12 | Embed and search | ✅ 99 chunks embedded in 2.15 s (99 × 384). "How many attention heads?" → #1 chunk (score 0.692, p. 5) contains "h = 8 … heads". ⚠️ Found a miss: "What optimizer was used to train the Transformer?" ranks the Adam chunk only #17 (rephrased questions find it #1). The full MiniLM top-3 check over 10 questions (Choice 6) runs after Step 14 |
 | 13 | LLM writes the answer | ✅ In-PDF: "…uses 8 parallel attention layers, or heads" (correct). Out-of-PDF (2018 World Cup): "I do not know…" (correct refusal). Optimizer question: "I do not know" because retrieval missed the chunk; the model did **not** invent an answer |
-| 14 | Write 10 test questions | ⬜ |
-| 15 | Write the benchmark program | ⬜ |
+| 14 | Write 10 test questions | ✅ `tests.csv`: 10 question,keyword pairs, each keyword verified in the PDF; used for the first benchmark run |
+| 15 | Write the benchmark program | ✅ `scripts/benchmark.py Q4_K_M` added 1 row to `results.csv`: load 1.73 s, accuracy **60%**, retrieval top-3 **80%**, 12.05 tokens/s (PDF definition), writing speed 70.75 tokens/s, first token 1.32 s avg. ⚠️ `memory_mb` = 2015 is inflated by memory-mapping (see D-21); not final |
 | 16 | Benchmark the 3 versions | ⬜ |
 | 17 | Streamlit dashboard (3 tabs) | ⬜ |
 | 18 | Offline test and backup video | ⬜ |
@@ -97,4 +97,4 @@ Other deliverables: report ⬜ · presentation practice ⬜
 
 ## 5. Next action
 
-Step 14 (10 test questions) and Step 15 (benchmark program). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
+Decide D-21 (memory measurement), then Step 16 (benchmark all 3 models). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).

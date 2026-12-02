@@ -1,0 +1,11 @@
+question,keyword
+How many attention heads does the Transformer use?,8
+What optimizer was used to train the Transformer?,Adam
+What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4
+What type of GPUs were used to train the models?,P100
+What is the dimension d_model of the model outputs in the base model?,512
+What is the dimensionality of the inner layer of the feed-forward network?,2048
+What value of warmup_steps was used for the learning rate schedule?,4000
+How long did it take to train the big model?,3.5 days
+Which activation function is used in the position-wise feed-forward network?,ReLU
+How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million

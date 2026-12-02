@@ -36,6 +36,11 @@ CHUNK_OVERLAP = 100  # characters repeated from the previous chunk
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 TOP_K = 3            # number of chunks given to the LLM
 
+# --- Benchmark (PDF Steps 14-16) ----------------------------------------------
+TESTS_FILE = PROJECT_ROOT / "tests.csv"              # 10 question,keyword pairs
+RESULTS_FILE = PROJECT_ROOT / "results.csv"          # one row per model version
+DETAILS_FILE = PROJECT_ROOT / "results_details.csv"  # one row per question per model
+
 # --- Prompt (PDF Step 13) ------------------------------------------------------
 INSTRUCTION = (
     "Answer only using the context. "
