@@ -213,4 +213,4 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 streamlit run app.py
 
 Then Wi-Fi off → upload a PDF → ask a question → record the screen (Cmd+Shift+5).
 
-**Result:** 🟡 checked before hand-over with offline flags: full Q&A with all internet blocked made 0 connection attempts and answered correctly; dashboard answered "dropout 0.1" correctly, all browser requests stayed on localhost. Wi-Fi-off run and video: to do
+**Result:** ✅ checked before hand-over with offline flags: full Q&A with all internet blocked made 0 connection attempts and answered correctly; dashboard answered "dropout 0.1" correctly, all browser requests stayed on localhost. User's run with Wi-Fi off: "8 parallel attention layers, or heads" (correct), 1.46 s; 25 s screen video saved locally
