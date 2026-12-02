@@ -214,3 +214,34 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 streamlit run app.py
 Then Wi-Fi off → upload a PDF → ask a question → record the screen (Cmd+Shift+5).
 
 **Result:** ✅ checked before hand-over with offline flags: full Q&A with all internet blocked made 0 connection attempts and answered correctly; dashboard answered "dropout 0.1" correctly, all browser requests stayed on localhost. User's run with Wi-Fi off: "8 parallel attention layers, or heads" (correct), 1.46 s; 25 s screen video saved locally
+
+## Extra — Better answers (D-22, between Steps 18 and 19)
+
+### Compare search setups without the LLM (app venv, project root)
+
+```bash
+python scripts/eval_retrieval.py tests.csv
+python scripts/eval_retrieval.py tests_holdout.csv
+```
+
+**Result:** ✅ answer chunk in the top 3: MiniLM 80% → hybrid 100% (tests.csv), 80% → 90% (held-out)
+
+### Before/after benchmark on both question sets
+
+```bash
+python scripts/benchmark.py Q4_K_M --tests tests_holdout.csv --out experiments.csv --search hybrid --rules off --label hybrid+rules_off
+```
+
+(run for each model × setup × question file; all rows in `experiments.csv`)
+
+**Result:** ✅ hybrid search: 100% accuracy on tests.csv and 90% on held-out for all 3 models (was 60–80% / 80%). Prompt rules: no gain → off
+
+### New official results (hybrid search)
+
+```bash
+python scripts/benchmark.py Q4_K_M
+python scripts/benchmark.py Q8_0
+python scripts/benchmark.py F16
+```
+
+**Result:** ✅ all three models 100% accuracy, 100% search top-3. Old results kept in `results_v1_semantic.csv`

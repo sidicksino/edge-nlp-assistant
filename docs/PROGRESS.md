@@ -67,6 +67,37 @@ What the numbers mean:
 - **Load time is not ordered by size**: llama.cpp rearranges ("repacks") Q8_0 and Q4_K_M weights for the ARM CPU while loading (log: `CPU_REPACK` 1,564 MiB for Q8_0); F16 is copied as-is. Files were already in the OS file cache.
 - **Accuracy**: the only answer lost to 4-bit quantization is the BLEU question (Q4_K_M said 41.8 = the EN-FR score; F16 and Q8_0 said 28.4). Q8_0 beat F16 only on question 8, where it added "3.5 days" to "300,000 steps"; with 10 questions, one answer = 10 points, so 70% vs 80% is within noise. Two misses in every model come from retrieval (Adam, 2048).
 
+The table above is the **first version** (semantic search only), kept in `results_v1_semantic.csv`.
+
+## 2c. Answer-quality improvement (2026-12-03, D-22)
+
+Why: 2 of the 4 Q4_K_M misses came from search (the answer chunk never reached the model), on all 3 models.
+
+What we tried, measured on the original 10 questions (`tests.csv`, used to choose) and 10 **new** questions written before any change (`tests_holdout.csv`, used only to check). Accuracy, F16 / Q8_0 / Q4_K_M (`experiments.csv`):
+
+| Setup | tests.csv | tests_holdout.csv | Search top-3 (both sets) |
+|---|---|---|---|
+| Before: MiniLM search | 70 / 80 / 60% | 80 / 80 / 80% | 80% |
+| **Hybrid search (MiniLM + BM25)** ← kept | **100 / 100 / 100%** | **90 / 90 / 90%** | 95% |
+| Stricter prompt rules only | 70 / 70 / 70% | 80 / 80 / 80% | 80% |
+| Hybrid + prompt rules | 100 / 100 / 100% | 90 / 90 / 90% | 95% |
+
+- **Hybrid search fixed the two search misses** (Adam: rank 17 → top 3; 2048: rank 9 → top 3). It also fixed the "3.5 days" and BLEU answers, because better chunks reached the model. The 4-bit model now matches F16 on every question.
+- **Prompt rules gave no gain** and made answers terse (e.g. just "512"); with MiniLM search they even made Q8_0 pick the wrong BLEU score. **Kept off** (`USE_PROMPT_RULES = False`).
+- The one remaining held-out "miss" is a correct answer: the model said "Penn Treebank"; the paper says "the Wall Street Journal (WSJ) portion of the Penn Treebank". The keyword was too narrow. Left as a miss (not changed after seeing results).
+- Refusals still work: World Cup, capital of France, Apple CEO → "I do not know".
+- Cost: about +0.1–0.2 s per answer; same 3 chunks, so the prompt length does not change.
+
+New `results.csv` (hybrid search, same 10 questions):
+
+| Model | LLM memory | Writing speed | Tokens/s (PDF) | First token | Accuracy | Search top-3 |
+|---|---|---|---|---|---|---|
+| F16 | 3,240 MB | 31.2 tok/s | 12.0 | 0.98 s | 100% | 100% |
+| Q8_0 | 2,041 MB | 55.9 tok/s | 13.8 | 1.02 s | 100% | 100% |
+| Q4_K_M | 1,350 MB | 69.6 tok/s | 10.5 | 1.53 s | 100% | 100% |
+
+⚠️ These speed and first-token numbers were measured while the Mac was busy (load average ≈ 11, Chrome running). Q4_K_M's first-token time ranged from 1.36 to 1.81 s across reruns. For the final report, re-run `scripts/benchmark.py` on an idle Mac. Accuracy did not change between reruns.
+
 ## 3. Completed work
 
 | Item | Evidence |

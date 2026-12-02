@@ -127,6 +127,9 @@ with st.sidebar:
     llm, load_s = get_llm(str(model_path))
     st.caption(f"`{model_path.name}`  \nLoaded in {load_s:.2f} s · CPU only · "
                f"{config.N_THREADS} threads · context {config.N_CTX}")
+    search = ("hybrid (MiniLM + keyword BM25)" if config.SEARCH_MODE == "hybrid"
+              else "semantic (MiniLM)")
+    st.caption(f"Search: {search} · top {config.TOP_K} chunks")
 
 chat_tab, compare_tab, live_tab = st.tabs(["💬 Chat", "📊 Compare models", "⏱️ Live stats"])
 
@@ -193,8 +196,11 @@ with chat_tab:
         c3.metric("Time to first word", f"{g.first_token_seconds:.2f} s",
                   help="Mostly the time spent reading the 3 chunks")
         with st.expander("Sources used", expanded=True):
+            if config.SEARCH_MODE == "hybrid":
+                st.caption("Ranked by meaning (MiniLM) and exact words (BM25) together; "
+                           "the number is the MiniLM meaning score alone.")
             for rank, (chunk, score) in enumerate(answer.sources, start=1):
-                st.markdown(f"**#{rank} · similarity {score:.3f} · page {chunk.page}** "
+                st.markdown(f"**#{rank} · page {chunk.page}** · MiniLM similarity {score:.3f} "
                             f"(chunk {chunk.id} of {used_doc})")
                 st.caption(escape_markdown(chunk.text))
 
@@ -235,9 +241,11 @@ with compare_tab:
             m2.metric("Less memory", f"{f16.memory_mb / q4.memory_mb:.1f}×", help=vs)
             m3.metric("Faster writing",
                       f"{q4.writing_tokens_per_s / f16.writing_tokens_per_s:.1f}×", help=vs)
+            gap = q4.accuracy_pct - f16.accuracy_pct
             m4.metric("4-bit accuracy", f"{q4.accuracy_pct:.0f}%",
-                      delta=f"{q4.accuracy_pct - f16.accuracy_pct:+.0f} pts vs F16",
-                      delta_color="normal")
+                      delta=f"{gap:+.0f} pts vs F16" if gap else "same as F16",
+                      delta_color="normal" if gap else "off",
+                      delta_arrow="auto" if gap else "off")
 
         left, right = st.columns(2)
         left.altair_chart(bar_chart(results, "file_size_gb", "File size (GB)", ".2f"),
@@ -265,7 +273,8 @@ with compare_tab:
         )
         st.caption("Measured on the laptop CPU (no GPU), same 10 questions, same threads. "
                    "Tokens/s (PDF) = generated tokens ÷ total time, which includes reading "
-                   "the 3 chunks; writing tokens/s counts only the writing part.")
+                   "the 3 chunks; writing tokens/s counts only the writing part. "
+                   f"Search: {config.SEARCH_MODE} (see docs/DECISIONS.md D-22).")
 
 # ---------------------------------------------------------------------------
 # Tab 3 — Live stats

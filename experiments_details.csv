@@ -1,0 +1,256 @@
+model,question,keyword,answer,correct,keyword_in_top3_chunks,response_s,first_token_s,tokens,setup
+Q4_K_M,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.47,1.285,12,baseline
+Q4_K_M,What optimizer was used to train the Transformer?,Adam,The context does not provide information about the specific optimizer used to train the Transformer.,False,False,1.466,1.212,16,baseline
+Q4_K_M,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 41.8 on the WMT 2014 English-to-German translation task.,False,True,1.797,1.392,29,baseline
+Q4_K_M,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.451,1.168,21,baseline
+Q4_K_M,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.46,1.196,18,baseline
+Q4_K_M,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is dmodel = 512.,False,False,1.588,1.299,21,baseline
+Q4_K_M,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.702,1.41,19,baseline
+Q4_K_M,How long did it take to train the big model?,3.5 days,"The big models were trained for 300,000 steps.",False,True,1.158,0.927,16,baseline
+Q4_K_M,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU.,True,True,1.381,1.16,15,baseline
+Q4_K_M,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.563,1.261,23,baseline
+Q4_K_M,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.665,1.538,8,baseline
+Q4_K_M,How long did each training step take for the base models?,0.4,Each training step took about 0.4 seconds for the base models.,True,True,0.283,0.089,15,baseline
+Q4_K_M,What value was used for label smoothing?,0.1,The value used for label smoothing was ϵls = 0.1.,True,True,1.833,1.529,16,baseline
+Q4_K_M,What value of beta2 was used in the Adam optimizer?,0.98,The value of β2 used in the Adam optimizer was 0.98.,True,True,1.661,1.362,17,baseline
+Q4_K_M,What is the dimension d_k used for each attention head?,64,The dimension d_k used for each attention head is 64.,True,True,1.325,1.12,14,baseline
+Q4_K_M,How many sentences are in the WMT 2014 English-French dataset?,36,36M sentences,True,True,1.431,1.356,4,baseline
+Q4_K_M,What vocabulary size was used for English-French?,32000,The vocabulary size used for the English-French dataset was 32000 word-piece tokens.,True,True,1.2,0.897,21,baseline
+Q4_K_M,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.704,1.468,13,baseline
+Q4_K_M,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was α = 0.6.,True,True,2.353,2.077,16,baseline
+Q4_K_M,Which functions are used for the fixed positional encodings?,sine,The fixed positional encodings are used in the input embeddings at the bottoms of the encoder and decoder stacks.,False,False,1.446,1.147,21,baseline
+Q8_0,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.229,1.003,12,baseline
+Q8_0,What optimizer was used to train the Transformer?,Adam,I do not know.,False,False,1.053,0.943,5,baseline
+Q8_0,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,1.61,1.073,29,baseline
+Q8_0,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.286,0.886,21,baseline
+Q8_0,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.241,0.905,18,baseline
+Q8_0,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is dmodel = 512.,False,False,1.418,1.026,21,baseline
+Q8_0,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.55,1.194,19,baseline
+Q8_0,How long did it take to train the big model?,3.5 days,"The big model was trained for 300,000 steps, which took approximately 3.5 days.",True,True,1.189,0.714,25,baseline
+Q8_0,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU (Rectified Linear Unit).,True,True,1.288,0.924,20,baseline
+Q8_0,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.375,0.951,23,baseline
+Q8_0,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.521,1.363,8,baseline
+Q8_0,How long did each training step take for the base models?,0.4,"The base models were trained for a total of 100,000 steps, which took about 0.4 seconds per step.",True,True,0.631,0.073,30,baseline
+Q8_0,What value was used for label smoothing?,0.1,The value used for label smoothing during training was ϵls = 0.1.,True,True,1.488,1.141,18,baseline
+Q8_0,What value of beta2 was used in the Adam optimizer?,0.98,The value of β2 used in the Adam optimizer is 0.98.,True,True,1.354,1.028,17,baseline
+Q8_0,What is the dimension d_k used for each attention head?,64,The dimension d_k used for each attention head is 64.,True,True,1.171,0.899,14,baseline
+Q8_0,How many sentences are in the WMT 2014 English-French dataset?,36,The WMT 2014 English-French dataset consists of 36M sentences.,True,True,1.384,1.006,20,baseline
+Q8_0,What vocabulary size was used for English-French?,32000,"For the English-French translation task, the vocabulary size used was significantly larger, consisting of 32000 word-piece tokens.",True,True,1.204,0.675,28,baseline
+Q8_0,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.437,1.165,13,baseline
+Q8_0,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was α = 0.6.,True,True,1.898,1.573,16,baseline
+Q8_0,Which functions are used for the fixed positional encodings?,sine,The positional encodings are added to the input embeddings at the bottoms of the encoder and decoder stacks.,False,False,1.228,0.858,20,baseline
+F16,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.923,1.501,12,baseline
+F16,What optimizer was used to train the Transformer?,Adam,I do not know. The context does not provide information about the optimizer used to train the Transformer.,False,False,1.57,0.924,20,baseline
+F16,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,1.945,1.008,29,baseline
+F16,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.666,0.939,21,baseline
+F16,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.5,0.923,18,baseline
+F16,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is dmodel = 512.,False,False,1.719,1.027,21,baseline
+F16,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.692,1.073,19,baseline
+F16,How long did it take to train the big model?,3.5 days,"The big model was trained for 300,000 steps.",False,True,1.314,0.783,16,baseline
+F16,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU (Rectified Linear Unit).,True,True,1.57,0.919,20,baseline
+F16,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.682,0.931,23,baseline
+F16,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.466,1.197,8,baseline
+F16,How long did each training step take for the base models?,0.4,Each training step took about 0.4 seconds for the base models.,True,True,0.696,0.212,15,baseline
+F16,What value was used for label smoothing?,0.1,The value used for label smoothing during training was ϵls = 0.1.,True,True,1.639,1.052,18,baseline
+F16,What value of beta2 was used in the Adam optimizer?,0.98,The value of β2 used in the Adam optimizer is 0.98.,True,True,1.557,0.995,17,baseline
+F16,What is the dimension d_k used for each attention head?,64,The dimension d_k used for each attention head is 64.,True,True,1.376,0.916,14,baseline
+F16,How many sentences are in the WMT 2014 English-French dataset?,36,The WMT 2014 English-French dataset consists of 36M sentences.,True,True,1.648,0.999,20,baseline
+F16,What vocabulary size was used for English-French?,32000,"For the English-French translation task, the vocabulary size used was significantly larger. Specifically, the WMT 2014 English-French dataset was split into a 32000 word-piece vocabulary.",True,True,2.189,0.74,44,baseline
+F16,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.626,1.194,13,baseline
+F16,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was α = 0.6.,True,True,2.244,1.708,16,baseline
+F16,Which functions are used for the fixed positional encodings?,sine,The positional encodings are added to the input embeddings at the bottoms of the encoder and decoder stacks.,False,False,1.554,0.897,20,baseline
+Q4_K_M,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.731,1.522,12,hybrid+rules_off
+Q4_K_M,What optimizer was used to train the Transformer?,Adam,The optimizer used to train the Transformer was Adam.,True,True,1.474,1.307,10,hybrid+rules_off
+Q4_K_M,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,1.838,1.434,29,hybrid+rules_off
+Q4_K_M,What type of GPUs were used to train the models?,P100,NVIDIA P100 GPUs were used to train the models.,True,True,1.503,1.302,14,hybrid+rules_off
+Q4_K_M,What is the dimension d_model of the model outputs in the base model?,512,The dimension \( d_{\text{model}} \) of the model outputs in the base model is 512.,True,True,1.643,1.265,26,hybrid+rules_off
+Q4_K_M,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is 2048.,True,True,1.586,1.262,19,hybrid+rules_off
+Q4_K_M,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.877,1.62,19,hybrid+rules_off
+Q4_K_M,How long did it take to train the big model?,3.5 days,The big model was trained for 3.5 days on 8 P100 GPUs.,True,True,1.557,1.21,20,hybrid+rules_off
+Q4_K_M,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU.,True,True,1.356,1.178,15,hybrid+rules_off
+Q4_K_M,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.638,1.316,23,hybrid+rules_off
+Q4_K_M,How many training steps were used for the base models?,"100,000","The base models were trained for a total of 100,000 steps.",True,True,1.887,1.661,19,hybrid+rules_off
+Q4_K_M,How long did each training step take for the base models?,0.4,Each training step took about 0.4 seconds for the base models.,True,True,0.257,0.078,15,hybrid+rules_off
+Q4_K_M,What value was used for label smoothing?,0.1,The value used for label smoothing was ϵls = 0.1.,True,True,1.717,1.526,16,hybrid+rules_off
+Q4_K_M,What value of beta2 was used in the Adam optimizer?,0.98,The value of β2 used in the Adam optimizer was 0.98.,True,True,1.822,1.589,17,hybrid+rules_off
+Q4_K_M,What is the dimension d_k used for each attention head?,64,The dimension \( d_k \) used for each attention head is 64.,True,True,1.599,1.396,17,hybrid+rules_off
+Q4_K_M,How many sentences are in the WMT 2014 English-French dataset?,36,The WMT 2014 English-French dataset consists of 36M sentences.,True,True,1.68,1.434,20,hybrid+rules_off
+Q4_K_M,What vocabulary size was used for English-French?,32000,"The vocabulary size used for the English-French dataset was significantly larger, consisting of 32000 word-piece tokens.",True,True,1.246,0.936,26,hybrid+rules_off
+Q4_K_M,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.741,1.578,13,hybrid+rules_off
+Q4_K_M,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was α = 0.6.,True,True,1.76,1.568,16,hybrid+rules_off
+Q4_K_M,Which functions are used for the fixed positional encodings?,sine,"The functions used for the fixed positional encodings are sine and cosine functions. Specifically, the positional encodings are defined as:
+
+\[ P E(pos,2i) = \sin\left(\frac{pos}{10000^{2i/dmodel}}\right) \]
+\[ P E(pos,2i+1) = \cos\left(\frac{pos}{10000^{2i/dmodel}}\right) \]
+
+where \( pos \) is the position and \( i \) is the dimension.",True,True,2.746,1.341,112,hybrid+rules_off
+Q4_K_M,How many attention heads does the Transformer use?,8,8,True,True,1.489,1.477,1,semantic+rules_on
+Q4_K_M,What optimizer was used to train the Transformer?,Adam,The context does not provide information about the optimizer used to train the Transformer.,False,False,1.44,1.262,15,semantic+rules_on
+Q4_K_M,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,41.8,False,True,1.659,1.604,4,semantic+rules_on
+Q4_K_M,What type of GPUs were used to train the models?,P100,8 NVIDIA P100 GPUs,True,True,1.355,1.27,7,semantic+rules_on
+Q4_K_M,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.484,1.271,18,semantic+rules_on
+Q4_K_M,What is the dimensionality of the inner layer of the feed-forward network?,2048,512,False,False,1.367,1.331,3,semantic+rules_on
+Q4_K_M,What value of warmup_steps was used for the learning rate schedule?,4000,warmup_steps = 4000,True,True,1.717,1.595,9,semantic+rules_on
+Q4_K_M,How long did it take to train the big model?,3.5 days,3.5 days,True,True,1.161,1.111,4,semantic+rules_on
+Q4_K_M,Which activation function is used in the position-wise feed-forward network?,ReLU,ReLU,True,True,1.23,1.218,1,semantic+rules_on
+Q4_K_M,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,4.5 million sentence pairs,True,True,1.381,1.309,6,semantic+rules_on
+Q4_K_M,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.896,1.797,8,semantic+rules_on
+Q4_K_M,How long did each training step take for the base models?,0.4,0.4 seconds,True,True,0.137,0.079,4,semantic+rules_on
+Q4_K_M,What value was used for label smoothing?,0.1,ϵls = 0.1,True,True,1.718,1.631,7,semantic+rules_on
+Q4_K_M,What value of beta2 was used in the Adam optimizer?,0.98,0.98,True,True,1.446,1.398,4,semantic+rules_on
+Q4_K_M,What is the dimension d_k used for each attention head?,64,The dimension d_k used for each attention head is 64.,True,True,1.37,1.198,14,semantic+rules_on
+Q4_K_M,How many sentences are in the WMT 2014 English-French dataset?,36,36M sentences,True,True,1.386,1.334,4,semantic+rules_on
+Q4_K_M,What vocabulary size was used for English-French?,32000,The vocabulary size used for English-French was 32000 word-piece tokens.,True,True,1.256,1.023,19,semantic+rules_on
+Q4_K_M,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.831,1.664,13,semantic+rules_on
+Q4_K_M,What length penalty alpha was used during beam search?,0.6,The length penalty α = 0.6 was used during beam search.,True,True,2.239,2.032,15,semantic+rules_on
+Q4_K_M,Which functions are used for the fixed positional encodings?,sine,The fixed positional encodings are used in the input embeddings at the bottoms of the encoder and decoder stacks.,False,False,1.522,1.257,21,semantic+rules_on
+Q4_K_M,How many attention heads does the Transformer use?,8,8,True,True,1.508,1.496,1,hybrid+rules_on
+Q4_K_M,What optimizer was used to train the Transformer?,Adam,"The optimizer used to train the Transformer was Adam with β1 = 0.9, β2 = 0.98, and ϵ = 10−9.",True,True,1.891,1.427,37,hybrid+rules_on
+Q4_K_M,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,28.4,True,True,1.547,1.489,4,hybrid+rules_on
+Q4_K_M,What type of GPUs were used to train the models?,P100,NVIDIA P100 GPUs,True,True,1.287,1.205,7,hybrid+rules_on
+Q4_K_M,What is the dimension d_model of the model outputs in the base model?,512,d_model = 512,True,True,1.492,1.404,7,hybrid+rules_on
+Q4_K_M,What is the dimensionality of the inner layer of the feed-forward network?,2048,2048,True,True,1.293,1.245,4,hybrid+rules_on
+Q4_K_M,What value of warmup_steps was used for the learning rate schedule?,4000,warmup_steps = 4000,True,True,1.708,1.574,9,hybrid+rules_on
+Q4_K_M,How long did it take to train the big model?,3.5 days,3.5 days,True,True,1.335,1.285,4,hybrid+rules_on
+Q4_K_M,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU.,True,True,1.415,1.236,15,hybrid+rules_on
+Q4_K_M,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,4.5 million sentence pairs.,True,True,1.333,1.235,7,hybrid+rules_on
+Q4_K_M,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.946,1.827,8,hybrid+rules_on
+Q4_K_M,How long did each training step take for the base models?,0.4,0.4 seconds,True,True,0.138,0.082,4,hybrid+rules_on
+Q4_K_M,What value was used for label smoothing?,0.1,The value used for label smoothing was ϵls = 0.1.,True,True,1.962,1.718,16,hybrid+rules_on
+Q4_K_M,What value of beta2 was used in the Adam optimizer?,0.98,0.98,True,True,1.674,1.608,4,hybrid+rules_on
+Q4_K_M,What is the dimension d_k used for each attention head?,64,d_k = 64,True,True,1.658,1.583,6,hybrid+rules_on
+Q4_K_M,How many sentences are in the WMT 2014 English-French dataset?,36,36M sentences,True,True,1.371,1.323,4,hybrid+rules_on
+Q4_K_M,What vocabulary size was used for English-French?,32000,"The vocabulary size used for English-French was 32,000 tokens.",True,True,1.326,1.104,18,hybrid+rules_on
+Q4_K_M,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.433,1.279,13,hybrid+rules_on
+Q4_K_M,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was 0.6.,True,True,1.856,1.681,14,hybrid+rules_on
+Q4_K_M,Which functions are used for the fixed positional encodings?,sine,"The fixed positional encodings use sine and cosine functions of different frequencies: P E(pos,2i) = sin(pos/100002i/dmodel ) P E(pos,2i+1) = cos(pos/100002i/dmodel )",True,True,1.969,1.246,58,hybrid+rules_on
+Q8_0,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.317,1.079,12,hybrid+rules_off
+Q8_0,What optimizer was used to train the Transformer?,Adam,The optimizer used to train the Transformer was Adam.,True,True,1.16,0.991,10,hybrid+rules_off
+Q8_0,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,1.608,1.117,29,hybrid+rules_off
+Q8_0,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.289,0.929,21,hybrid+rules_off
+Q8_0,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.327,1.023,18,hybrid+rules_off
+Q8_0,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is 2048.,True,True,1.339,1.015,19,hybrid+rules_off
+Q8_0,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.477,1.153,19,hybrid+rules_off
+Q8_0,How long did it take to train the big model?,3.5 days,The big model was trained for 3.5 days on 8 P100 GPUs.,True,True,1.393,1.054,20,hybrid+rules_off
+Q8_0,Which activation function is used in the position-wise feed-forward network?,ReLU,The position-wise feed-forward network uses a ReLU activation function.,True,True,1.163,0.941,13,hybrid+rules_off
+Q8_0,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.398,1.008,23,hybrid+rules_off
+Q8_0,How many training steps were used for the base models?,"100,000","The base models were trained for a total of 100,000 steps.",True,True,1.661,1.338,19,hybrid+rules_off
+Q8_0,How long did each training step take for the base models?,0.4,The base models took about 0.4 seconds per training step.,True,True,0.297,0.06,14,hybrid+rules_off
+Q8_0,What value was used for label smoothing?,0.1,The value used for label smoothing during training was ϵls = 0.1.,True,True,1.434,1.13,18,hybrid+rules_off
+Q8_0,What value of beta2 was used in the Adam optimizer?,0.98,The value of β2 used in the Adam optimizer is 0.98.,True,True,1.532,1.197,17,hybrid+rules_off
+Q8_0,What is the dimension d_k used for each attention head?,64,The dimension \( d_k \) used for each attention head is 64.,True,True,1.764,1.34,17,hybrid+rules_off
+Q8_0,How many sentences are in the WMT 2014 English-French dataset?,36,The WMT 2014 English-French dataset consists of 36M sentences.,True,True,1.404,1.044,20,hybrid+rules_off
+Q8_0,What vocabulary size was used for English-French?,32000,"The vocabulary size used for the English-French dataset was significantly larger, consisting of 32000 word-piece tokens.",True,True,1.187,0.734,26,hybrid+rules_off
+Q8_0,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.222,0.991,13,hybrid+rules_off
+Q8_0,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was α = 0.6.,True,True,1.563,1.291,16,hybrid+rules_off
+Q8_0,Which functions are used for the fixed positional encodings?,sine,"The fixed positional encodings use sine and cosine functions of different frequencies. Specifically, the positional encodings are defined as:
+
+\[ P E(pos,2i) = \sin\left(\frac{pos}{10000^{2i/dmodel}}\right) \]
+\[ P E(pos,2i+1) = \cos\left(\frac{pos}{10000^{2i/dmodel}}\right) \]
+
+where \( pos \) is the position and \( i \) is the dimension.",True,True,2.968,1.031,111,hybrid+rules_off
+Q8_0,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, each with 8 attention heads.",True,True,1.436,1.164,16,semantic+rules_on
+Q8_0,What optimizer was used to train the Transformer?,Adam,The context does not provide information about the optimizer used to train the Transformer.,False,False,1.264,1.009,15,semantic+rules_on
+Q8_0,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 41.8 on the WMT 2014 English-to-German translation task.,False,True,1.78,1.269,29,semantic+rules_on
+Q8_0,What type of GPUs were used to train the models?,P100,The models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.274,0.986,17,semantic+rules_on
+Q8_0,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.306,1.002,18,semantic+rules_on
+Q8_0,What is the dimensionality of the inner layer of the feed-forward network?,2048,512,False,False,1.196,1.145,3,semantic+rules_on
+Q8_0,What value of warmup_steps was used for the learning rate schedule?,4000,warmup_steps = 4000,True,True,1.531,1.37,9,semantic+rules_on
+Q8_0,How long did it take to train the big model?,3.5 days,"300,000 steps, which is approximately 3.5 days.",True,True,1.175,0.856,18,semantic+rules_on
+Q8_0,Which activation function is used in the position-wise feed-forward network?,ReLU,ReLU,True,True,0.979,0.962,1,semantic+rules_on
+Q8_0,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,4.5 million sentence pairs,True,True,1.142,1.04,6,semantic+rules_on
+Q8_0,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.624,1.485,8,semantic+rules_on
+Q8_0,How long did each training step take for the base models?,0.4,Each training step took about 0.4 seconds for the base models.,True,True,0.317,0.056,15,semantic+rules_on
+Q8_0,What value was used for label smoothing?,0.1,The value used for label smoothing was ϵls = 0.1.,True,True,1.617,1.334,16,semantic+rules_on
+Q8_0,What value of beta2 was used in the Adam optimizer?,0.98,0.98,True,True,1.331,1.263,4,semantic+rules_on
+Q8_0,What is the dimension d_k used for each attention head?,64,The dimension d_k used for each attention head is 64.,True,True,1.241,1.004,14,semantic+rules_on
+Q8_0,How many sentences are in the WMT 2014 English-French dataset?,36,36M sentences,True,True,1.224,1.156,4,semantic+rules_on
+Q8_0,What vocabulary size was used for English-French?,32000,"For English-French, we used a significantly larger WMT 2014 English-French dataset consisting of 36M sentences and split tokens into a 32000 word-piece vocabulary.",True,True,1.527,0.764,43,semantic+rules_on
+Q8_0,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.701,1.475,13,semantic+rules_on
+Q8_0,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was 0.6.,True,True,2.032,1.788,14,semantic+rules_on
+Q8_0,Which functions are used for the fixed positional encodings?,sine,The positional encodings are used for the fixed positional encodings.,False,False,1.168,0.948,13,semantic+rules_on
+Q8_0,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, each with 8 heads.",True,True,1.553,1.29,15,hybrid+rules_on
+Q8_0,What optimizer was used to train the Transformer?,Adam,The Adam optimizer [20] was used to train the Transformer.,True,True,1.25,1.01,14,hybrid+rules_on
+Q8_0,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,28.4,True,True,1.285,1.215,4,hybrid+rules_on
+Q8_0,What type of GPUs were used to train the models?,P100,NVIDIA P100 GPUs were used to train the models.,True,True,1.279,1.04,14,hybrid+rules_on
+Q8_0,What is the dimension d_model of the model outputs in the base model?,512,d_model = 512,True,True,1.146,1.026,7,hybrid+rules_on
+Q8_0,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is 2048.,True,True,1.471,1.15,19,hybrid+rules_on
+Q8_0,What value of warmup_steps was used for the learning rate schedule?,4000,warmup_steps = 4000,True,True,1.434,1.277,9,hybrid+rules_on
+Q8_0,How long did it take to train the big model?,3.5 days,3.5 days,True,True,1.197,1.129,4,hybrid+rules_on
+Q8_0,Which activation function is used in the position-wise feed-forward network?,ReLU,The position-wise feed-forward network uses a ReLU activation function.,True,True,1.147,0.926,13,hybrid+rules_on
+Q8_0,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,4.5 million sentence pairs,True,True,1.83,1.664,6,hybrid+rules_on
+Q8_0,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.948,1.748,8,hybrid+rules_on
+Q8_0,How long did each training step take for the base models?,0.4,Each training step took about 0.4 seconds for the base models.,True,True,0.395,0.092,15,hybrid+rules_on
+Q8_0,What value was used for label smoothing?,0.1,The value used for label smoothing was ϵls = 0.1.,True,True,1.614,1.296,16,hybrid+rules_on
+Q8_0,What value of beta2 was used in the Adam optimizer?,0.98,0.98,True,True,3.259,3.136,4,hybrid+rules_on
+Q8_0,What is the dimension d_k used for each attention head?,64,The dimension \( d_k \) used for each attention head is 64.,True,True,3.418,3.08,17,hybrid+rules_on
+Q8_0,How many sentences are in the WMT 2014 English-French dataset?,36,36M sentences,True,True,1.812,1.742,4,hybrid+rules_on
+Q8_0,What vocabulary size was used for English-French?,32000,The vocabulary size used for English-French was 32000 word-piece tokens.,True,True,1.537,1.075,19,hybrid+rules_on
+Q8_0,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.45,1.219,13,hybrid+rules_on
+Q8_0,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was 0.6.,True,True,1.968,1.722,14,hybrid+rules_on
+Q8_0,Which functions are used for the fixed positional encodings?,sine,The fixed positional encodings use sine and cosine functions of different frequencies.,True,True,2.033,1.697,14,hybrid+rules_on
+F16,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,2.485,1.917,12,hybrid+rules_off
+F16,What optimizer was used to train the Transformer?,Adam,The optimizer used to train the Transformer was Adam.,True,True,1.643,1.31,10,hybrid+rules_off
+F16,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,2.206,1.227,29,hybrid+rules_off
+F16,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.927,1.305,21,hybrid+rules_off
+F16,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.47,0.939,18,hybrid+rules_off
+F16,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is 2048.,True,True,1.483,0.92,19,hybrid+rules_off
+F16,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.607,1.037,19,hybrid+rules_off
+F16,How long did it take to train the big model?,3.5 days,The big model was trained for 3.5 days on 8 P100 GPUs.,True,True,1.545,0.952,20,hybrid+rules_off
+F16,Which activation function is used in the position-wise feed-forward network?,ReLU,The position-wise feed-forward network uses a ReLU activation function.,True,True,1.303,0.916,13,hybrid+rules_off
+F16,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.851,1.156,23,hybrid+rules_off
+F16,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.392,1.156,8,hybrid+rules_off
+F16,How long did each training step take for the base models?,0.4,The base models took about 0.4 seconds per training step.,True,True,0.614,0.202,14,hybrid+rules_off
+F16,What value was used for label smoothing?,0.1,The value used for label smoothing during training was ϵls = 0.1.,True,True,1.887,1.261,18,hybrid+rules_off
+F16,What value of beta2 was used in the Adam optimizer?,0.98,The value of β2 used in the Adam optimizer is 0.98.,True,True,1.719,1.205,17,hybrid+rules_off
+F16,What is the dimension d_k used for each attention head?,64,The dimension \( d_k \) used for each attention head is 64.,True,True,1.788,1.28,17,hybrid+rules_off
+F16,How many sentences are in the WMT 2014 English-French dataset?,36,The WMT 2014 English-French dataset consists of 36M sentences.,True,True,1.726,1.082,20,hybrid+rules_off
+F16,What vocabulary size was used for English-French?,32000,"The vocabulary size used for the English-French dataset was significantly larger, consisting of 32000 word-piece tokens.",True,True,1.59,0.812,26,hybrid+rules_off
+F16,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.459,1.072,13,hybrid+rules_off
+F16,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was α = 0.6.,True,True,1.703,1.166,16,hybrid+rules_off
+F16,Which functions are used for the fixed positional encodings?,sine,"The fixed positional encodings use sine and cosine functions of different frequencies. Specifically, the positional encodings are defined as:
+
+\[ P E(pos,2i) = \sin\left(\frac{pos}{10000^{2i/dmodel}}\right) \]
+\[ P E(pos,2i+1) = \cos\left(\frac{pos}{10000^{2i/dmodel}}\right) \]
+
+where \( pos \) is the position and \( i \) is the dimension.",True,True,5.083,1.003,111,hybrid+rules_off
+F16,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, each with 8 heads.",True,True,1.854,1.297,15,semantic+rules_on
+F16,What optimizer was used to train the Transformer?,Adam,I do not know.,False,False,1.175,0.994,5,semantic+rules_on
+F16,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,41.8,False,True,1.383,1.237,4,semantic+rules_on
+F16,What type of GPUs were used to train the models?,P100,The models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.602,0.976,17,semantic+rules_on
+F16,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.611,1.013,18,semantic+rules_on
+F16,What is the dimensionality of the inner layer of the feed-forward network?,2048,512,False,False,1.168,1.056,3,semantic+rules_on
+F16,What value of warmup_steps was used for the learning rate schedule?,4000,4000,True,True,1.362,1.239,4,semantic+rules_on
+F16,How long did it take to train the big model?,3.5 days,3.5 days,True,True,0.973,0.848,4,semantic+rules_on
+F16,Which activation function is used in the position-wise feed-forward network?,ReLU,ReLU,True,True,1.279,1.233,1,semantic+rules_on
+F16,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,4.5 million sentence pairs,True,True,1.282,1.106,6,semantic+rules_on
+F16,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,1.993,1.754,8,semantic+rules_on
+F16,How long did each training step take for the base models?,0.4,Each training step took about 0.4 seconds for the base models.,True,True,0.64,0.192,15,semantic+rules_on
+F16,What value was used for label smoothing?,0.1,The value used for label smoothing was ϵls = 0.1.,True,True,1.638,1.157,16,semantic+rules_on
+F16,What value of beta2 was used in the Adam optimizer?,0.98,0.98,True,True,1.075,0.958,4,semantic+rules_on
+F16,What is the dimension d_k used for each attention head?,64,The dimension d_k used for each attention head is 64.,True,True,1.282,0.871,14,semantic+rules_on
+F16,How many sentences are in the WMT 2014 English-French dataset?,36,36M sentences,True,True,1.082,0.964,4,semantic+rules_on
+F16,What vocabulary size was used for English-French?,32000,"For English-French, we used a 32000 word-piece vocabulary.",True,True,1.238,0.709,18,semantic+rules_on
+F16,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.578,1.188,13,semantic+rules_on
+F16,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was 0.6.,True,True,2.045,1.627,14,semantic+rules_on
+F16,Which functions are used for the fixed positional encodings?,sine,The positional encodings are used for the fixed positional encodings.,False,False,1.234,0.851,13,semantic+rules_on
+F16,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, each with 8 heads.",True,True,1.498,1.052,15,hybrid+rules_on
+F16,What optimizer was used to train the Transformer?,Adam,The Adam optimizer [20] was used to train the Transformer.,True,True,1.318,0.908,14,hybrid+rules_on
+F16,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,28.4,True,True,1.217,1.096,4,hybrid+rules_on
+F16,What type of GPUs were used to train the models?,P100,NVIDIA P100 GPUs,True,True,1.076,0.869,7,hybrid+rules_on
+F16,What is the dimension d_model of the model outputs in the base model?,512,d_model = 512,True,True,1.122,0.917,7,hybrid+rules_on
+F16,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is 2048.,True,True,1.479,0.92,19,hybrid+rules_on
+F16,What value of warmup_steps was used for the learning rate schedule?,4000,4000,True,True,1.247,1.127,4,hybrid+rules_on
+F16,How long did it take to train the big model?,3.5 days,3.5 days,True,True,1.03,0.913,4,hybrid+rules_on
+F16,Which activation function is used in the position-wise feed-forward network?,ReLU,The position-wise feed-forward network uses a ReLU activation function.,True,True,1.25,0.869,13,hybrid+rules_on
+F16,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,4.5 million sentence pairs,True,True,1.103,0.926,6,hybrid+rules_on
+F16,How many training steps were used for the base models?,"100,000","100,000 steps",True,True,3.09,2.776,8,hybrid+rules_on
+F16,How long did each training step take for the base models?,0.4,Each training step took about 0.4 seconds for the base models.,True,True,0.868,0.389,15,hybrid+rules_on
+F16,What value was used for label smoothing?,0.1,The value used for label smoothing was ϵls = 0.1.,True,True,2.458,1.833,16,hybrid+rules_on
+F16,What value of beta2 was used in the Adam optimizer?,0.98,0.98,True,True,1.838,1.708,4,hybrid+rules_on
+F16,What is the dimension d_k used for each attention head?,64,The dimension \( d_k \) used for each attention head is 64.,True,True,2.22,1.384,17,hybrid+rules_on
+F16,How many sentences are in the WMT 2014 English-French dataset?,36,36M sentences,True,True,1.521,1.383,4,hybrid+rules_on
+F16,What vocabulary size was used for English-French?,32000,"For English-French, we used a significantly larger WMT 2014 English-French dataset consisting of 36M sentences and split tokens into a 32000 word-piece vocabulary.",True,True,2.662,1.15,43,hybrid+rules_on
+F16,Which corpus was used for the English constituency parsing experiments?,Wall Street Journal,The Penn Treebank was used for the English constituency parsing experiments.,False,False,1.963,1.383,13,hybrid+rules_on
+F16,What length penalty alpha was used during beam search?,0.6,The length penalty alpha used during beam search was 0.6.,True,True,2.245,1.646,14,hybrid+rules_on
+F16,Which functions are used for the fixed positional encodings?,sine,"The fixed positional encodings use sine and cosine functions of different frequencies: P E(pos,2i) = sin(pos/100002i/dmodel ) P E(pos,2i+1) = cos(pos/100002i/dmodel ) where pos is the position and i is the dimension.",True,True,3.264,1.1,69,hybrid+rules_on

@@ -1,31 +1,31 @@
 model,question,keyword,answer,correct,keyword_in_top3_chunks,response_s,first_token_s,tokens
-Q4_K_M,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.445,1.275,12
-Q4_K_M,What optimizer was used to train the Transformer?,Adam,The context does not provide information about the specific optimizer used to train the Transformer.,False,False,1.398,1.198,16
-Q4_K_M,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 41.8 on the WMT 2014 English-to-German translation task.,False,True,2.131,1.606,29
-Q4_K_M,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.686,1.433,21
-Q4_K_M,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.53,1.296,18
-Q4_K_M,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is dmodel = 512.,False,False,1.591,1.324,21
-Q4_K_M,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.838,1.613,19
-Q4_K_M,How long did it take to train the big model?,3.5 days,"The big models were trained for 300,000 steps.",False,True,1.141,0.933,16
-Q4_K_M,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU.,True,True,1.334,1.156,15
-Q4_K_M,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.532,1.232,23
-Q8_0,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.392,1.185,12
-Q8_0,What optimizer was used to train the Transformer?,Adam,I do not know.,False,False,1.023,0.937,5
-Q8_0,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,1.634,1.137,29
-Q8_0,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.519,0.968,21
-Q8_0,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.648,1.317,18
-Q8_0,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is dmodel = 512.,False,False,1.463,1.108,21
-Q8_0,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.523,1.2,19
-Q8_0,How long did it take to train the big model?,3.5 days,"The big model was trained for 300,000 steps, which took approximately 3.5 days.",True,True,1.135,0.685,25
-Q8_0,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU (Rectified Linear Unit).,True,True,1.274,0.936,20
-Q8_0,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.402,1.012,23
-F16,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.935,1.569,12
-F16,What optimizer was used to train the Transformer?,Adam,I do not know. The context does not provide information about the optimizer used to train the Transformer.,False,False,2.126,1.513,20
-F16,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,2.196,1.177,29
-F16,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.965,1.265,21
-F16,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.434,0.904,18
-F16,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is dmodel = 512.,False,False,1.643,1.02,21
-F16,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.652,1.069,19
-F16,How long did it take to train the big model?,3.5 days,"The big model was trained for 300,000 steps.",False,True,1.218,0.747,16
-F16,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU (Rectified Linear Unit).,True,True,1.479,0.891,20
-F16,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.634,0.958,23
+Q8_0,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.215,1.011,12
+Q8_0,What optimizer was used to train the Transformer?,Adam,The optimizer used to train the Transformer was Adam.,True,True,1.187,1.018,10
+Q8_0,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,1.599,1.109,29
+Q8_0,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.279,0.924,21
+Q8_0,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.311,1.007,18
+Q8_0,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is 2048.,True,True,1.275,0.954,19
+Q8_0,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.466,1.145,19
+Q8_0,How long did it take to train the big model?,3.5 days,The big model was trained for 3.5 days on 8 P100 GPUs.,True,True,1.363,1.024,20
+Q8_0,Which activation function is used in the position-wise feed-forward network?,ReLU,The position-wise feed-forward network uses a ReLU activation function.,True,True,1.155,0.935,13
+Q8_0,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.449,1.059,23
+F16,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,1.622,1.269,12
+F16,What optimizer was used to train the Transformer?,Adam,The optimizer used to train the Transformer was Adam.,True,True,1.25,0.955,10
+F16,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,1.848,0.996,29
+F16,What type of GPUs were used to train the models?,P100,The context states that the models were trained on one machine with 8 NVIDIA P100 GPUs.,True,True,1.509,0.892,21
+F16,What is the dimension d_model of the model outputs in the base model?,512,The dimension d_model of the model outputs in the base model is 512.,True,True,1.449,0.921,18
+F16,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is 2048.,True,True,1.627,0.917,19
+F16,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.593,1.024,19
+F16,How long did it take to train the big model?,3.5 days,The big model was trained for 3.5 days on 8 P100 GPUs.,True,True,1.513,0.923,20
+F16,Which activation function is used in the position-wise feed-forward network?,ReLU,The position-wise feed-forward network uses a ReLU activation function.,True,True,1.264,0.882,13
+F16,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.684,1.006,23
+Q4_K_M,How many attention heads does the Transformer use?,8,"The Transformer uses 8 parallel attention layers, or heads.",True,True,3.23,2.787,12
+Q4_K_M,What optimizer was used to train the Transformer?,Adam,The optimizer used to train the Transformer was Adam.,True,True,1.748,1.629,10
+Q4_K_M,What BLEU score does the Transformer achieve on the WMT 2014 English-to-German task?,28.4,The Transformer achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.,True,True,1.809,1.466,29
+Q4_K_M,What type of GPUs were used to train the models?,P100,NVIDIA P100 GPUs were used to train the models.,True,True,1.365,1.193,14
+Q4_K_M,What is the dimension d_model of the model outputs in the base model?,512,The dimension \( d_{\text{model}} \) of the model outputs in the base model is 512.,True,True,1.712,1.404,26
+Q4_K_M,What is the dimensionality of the inner layer of the feed-forward network?,2048,The dimensionality of the inner layer of the feed-forward network is 2048.,True,True,1.489,1.262,19
+Q4_K_M,What value of warmup_steps was used for the learning rate schedule?,4000,The value of warmup_steps used for the learning rate schedule was 4000.,True,True,1.727,1.49,19
+Q4_K_M,How long did it take to train the big model?,3.5 days,The big model was trained for 3.5 days on 8 P100 GPUs.,True,True,1.595,1.353,20
+Q4_K_M,Which activation function is used in the position-wise feed-forward network?,ReLU,The activation function used in the position-wise feed-forward network is ReLU.,True,True,1.544,1.367,15
+Q4_K_M,How many sentence pairs are in the WMT 2014 English-German dataset?,4.5 million,The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs.,True,True,1.625,1.351,23

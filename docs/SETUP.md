@@ -109,6 +109,14 @@ python scripts/benchmark.py F16
 
 Each run appends 1 row to `results.csv` and 10 rows to `results_details.csv`.
 
+### Extra — Answer-quality experiments (D-22)
+
+```bash
+python scripts/eval_retrieval.py tests.csv            # search only, no LLM, ~10 s
+python scripts/eval_retrieval.py tests_holdout.csv
+python scripts/benchmark.py Q4_K_M --tests tests_holdout.csv --out experiments.csv --search hybrid --rules off --label hybrid
+```
+
 ### Step 17 — Run the dashboard
 
 ```bash

@@ -1,0 +1,11 @@
+question,keyword
+How many training steps were used for the base models?,"100,000"
+How long did each training step take for the base models?,0.4
+What value was used for label smoothing?,0.1
+What value of beta2 was used in the Adam optimizer?,0.98
+What is the dimension d_k used for each attention head?,64
+How many sentences are in the WMT 2014 English-French dataset?,36
+What vocabulary size was used for English-French?,32000
+Which corpus was used for the English constituency parsing experiments?,Wall Street Journal
+What length penalty alpha was used during beam search?,0.6
+Which functions are used for the fixed positional encodings?,sine

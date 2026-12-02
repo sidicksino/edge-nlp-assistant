@@ -24,8 +24,10 @@ class Answer:
 def build_prompt(question: str, sources: list[tuple[Chunk, float]]) -> str:
     """Instruction, then the context (the best chunks), then the question."""
     context = "\n\n".join(chunk.text for chunk, _ in sources)
+    rules = f"{config.PROMPT_RULES}\n\n" if config.USE_PROMPT_RULES else ""
     return (
         f"{config.INSTRUCTION}\n\n"
+        f"{rules}"
         f"Context:\n{context}\n\n"
         f"Question: {question}"
     )

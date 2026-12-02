@@ -1,0 +1,4 @@
+model,file,file_size_gb,load_time_s,memory_mb,process_memory_mb,peak_memory_mb,tokens_per_s,writing_tokens_per_s,avg_response_s,avg_first_token_s,accuracy_pct,retrieval_top3_pct,questions,threads,timestamp
+Q4_K_M,qwen2.5-1.5b-instruct-q4_k_m.gguf,0.986,1.33,1353,2102,2102,12.16,70.31,1.56,1.31,60.0,80.0,10,8,2026-12-02T21:54:03
+Q8_0,qwen2.5-1.5b-instruct-q8_0.gguf,1.647,2.2,2039,2791,2791,13.77,51.87,1.4,1.05,80.0,80.0,10,8,2026-12-02T21:54:41
+F16,qwen2.5-1.5b-instruct-f16.gguf,3.094,1.26,2916,3664,3664,11.51,30.64,1.73,1.11,70.0,80.0,10,8,2026-12-02T21:55:16

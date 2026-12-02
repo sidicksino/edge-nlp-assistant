@@ -35,6 +35,9 @@ CHUNK_OVERLAP = 100  # characters repeated from the previous chunk
 # --- Embeddings and search (PDF Choice 6 / Steps 9 and 12) -------------------
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 TOP_K = 3            # number of chunks given to the LLM
+SEARCH_MODE = "hybrid"    # "semantic" (MiniLM only) or "hybrid" (MiniLM + BM25), D-22
+RRF_K = 60           # reciprocal rank fusion constant (standard value)
+BM25_WEIGHT = 2      # keyword search counts double in the fusion (chosen on tests.csv, checked on tests_holdout.csv)
 
 # --- Benchmark (PDF Steps 14-16) ----------------------------------------------
 TESTS_FILE = PROJECT_ROOT / "tests.csv"              # 10 question,keyword pairs
@@ -46,4 +49,15 @@ LIVE_STATS_FILE = PROJECT_ROOT / "live_stats.csv"    # dashboard questions (git-
 INSTRUCTION = (
     "Answer only using the context. "
     "If the answer is not in the context, say I do not know."
+)
+
+# Extra rules added after the benchmark showed incomplete or mixed-up numbers (D-22).
+USE_PROMPT_RULES = False
+PROMPT_RULES = (
+    "Rules:\n"
+    "- Copy numbers exactly as written in the context, together with their units "
+    "(for example days, steps, seconds).\n"
+    "- If the context gives several values, choose the one that matches every detail "
+    "of the question (for example the dataset, language pair or model size).\n"
+    "- Answer in one short sentence."
 )
