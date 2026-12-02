@@ -51,6 +51,22 @@ The cached MiniLM is a convenience only. **Step 9 is not done** until it is test
 - Teacher has **confirmed** Project #26 is Sidick's.
 - Cloud provider: **undecided** (AWS or Azure).
 
+## 2b. Benchmark results (Step 16, 2026-12-02, M1 Pro CPU, 8 threads, `use_mmap=False`)
+
+| Model | File size | Load | LLM memory | Writing speed | Tokens/s (PDF) | First token | Accuracy | Retrieval top-3 |
+|---|---|---|---|---|---|---|---|---|
+| F16 | 3.09 GB | 1.26 s | 2,916 MB | 30.6 tok/s | 11.5 | 1.11 s | 70% | 80% |
+| Q8_0 | 1.65 GB | 2.20 s | 2,039 MB | 51.9 tok/s | 13.8 | 1.05 s | 80% | 80% |
+| Q4_K_M | 0.99 GB | 1.33 s | 1,353 MB | 70.3 tok/s | 12.2 | 1.31 s | 60% | 80% |
+
+What the numbers mean:
+
+- **Size and memory** drop as expected: Q4_K_M uses 3.1× less disk and 2.2× less LLM memory than F16.
+- **Writing speed** more than doubles from F16 to Q4_K_M (CPU generation is limited by how many bytes it reads per token).
+- **Tokens/s (PDF definition) barely changes** because ~70–85% of each answer's time is reading the 3-chunk prompt (first-token time), which is compute-bound on the CPU; Q4_K_M is even slightly slower there.
+- **Load time is not ordered by size**: llama.cpp rearranges ("repacks") Q8_0 and Q4_K_M weights for the ARM CPU while loading (log: `CPU_REPACK` 1,564 MiB for Q8_0); F16 is copied as-is. Files were already in the OS file cache.
+- **Accuracy**: the only answer lost to 4-bit quantization is the BLEU question (Q4_K_M said 41.8 = the EN-FR score; F16 and Q8_0 said 28.4). Q8_0 beat F16 only on question 8, where it added "3.5 days" to "300,000 steps"; with 10 questions, one answer = 10 points, so 70% vs 80% is within noise. Two misses in every model come from retrieval (Adam, 2048).
+
 ## 3. Completed work
 
 | Item | Evidence |
@@ -84,8 +100,8 @@ The cached MiniLM is a convenience only. **Step 9 is not done** until it is test
 | 12 | Embed and search | ✅ 99 chunks embedded in 2.15 s (99 × 384). "How many attention heads?" → #1 chunk (score 0.692, p. 5) contains "h = 8 … heads". ⚠️ Found a miss: "What optimizer was used to train the Transformer?" ranks the Adam chunk only #17 (rephrased questions find it #1). The full MiniLM top-3 check over 10 questions (Choice 6) runs after Step 14 |
 | 13 | LLM writes the answer | ✅ In-PDF: "…uses 8 parallel attention layers, or heads" (correct). Out-of-PDF (2018 World Cup): "I do not know…" (correct refusal). Optimizer question: "I do not know" because retrieval missed the chunk; the model did **not** invent an answer |
 | 14 | Write 10 test questions | ✅ `tests.csv`: 10 question,keyword pairs, each keyword verified in the PDF; used for the first benchmark run |
-| 15 | Write the benchmark program | ✅ `scripts/benchmark.py Q4_K_M` added 1 row to `results.csv`: load 1.73 s, accuracy **60%**, retrieval top-3 **80%**, 12.05 tokens/s (PDF definition), writing speed 70.75 tokens/s, first token 1.32 s avg. ⚠️ `memory_mb` = 2015 is inflated by memory-mapping (see D-21); not final |
-| 16 | Benchmark the 3 versions | ⬜ |
+| 15 | Write the benchmark program | ✅ `scripts/benchmark.py Q4_K_M` added 1 row to `results.csv`: load 1.73 s, accuracy **60%**, retrieval top-3 **80%**, 12.05 tokens/s (PDF definition), writing speed 70.75 tokens/s, first token 1.32 s avg. ⚠️ `memory_mb` = 2015 was inflated by memory-mapping; fixed with `use_mmap=False` (D-21), so this row will be replaced in Step 16 |
+| 16 | Benchmark the 3 versions | ✅ `results.csv` has 3 rows (see §2b). Size 3.09 → 1.65 → 0.99 GB; LLM memory 2,916 → 2,039 → 1,353 MB; writing speed 30.6 → 51.9 → 70.3 tokens/s; accuracy 70% / 80% / 60% |
 | 17 | Streamlit dashboard (3 tabs) | ⬜ |
 | 18 | Offline test and backup video | ⬜ |
 | 19 | Put the work on GitHub | 🟡 Repo created and README pushed; code not yet |
@@ -97,4 +113,4 @@ Other deliverables: report ⬜ · presentation practice ⬜
 
 ## 5. Next action
 
-Decide D-21 (memory measurement), then Step 16 (benchmark all 3 models). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
+Step 17 (Streamlit dashboard) and Step 18 (offline test). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).

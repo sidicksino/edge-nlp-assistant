@@ -178,3 +178,21 @@ python scripts/benchmark.py Q4_K_M
 ```
 
 **Result:** ✅ first row in `results.csv`: accuracy 60%, retrieval 80%, load 1.73 s, 12.05 tokens/s (writing 70.75), first token 1.32 s. Memory figure (2,015 MB) inflated by memory-mapping, to be re-measured
+
+### Step 16 — Benchmark all three versions (app venv, project root)
+
+```bash
+rm results.csv results_details.csv
+python scripts/benchmark.py Q4_K_M
+python scripts/benchmark.py Q8_0
+python scripts/benchmark.py F16
+cat results.csv
+```
+
+**Result:** ✅
+
+| Model | Size | Load | LLM memory | Writing speed | Tokens/s | Accuracy | Retrieval |
+|---|---|---|---|---|---|---|---|
+| F16 | 3.09 GB | 1.26 s | 2,916 MB | 30.6 | 11.5 | 70% | 80% |
+| Q8_0 | 1.65 GB | 2.20 s | 2,039 MB | 51.9 | 13.8 | 80% | 80% |
+| Q4_K_M | 0.99 GB | 1.33 s | 1,353 MB | 70.3 | 12.2 | 60% | 80% |

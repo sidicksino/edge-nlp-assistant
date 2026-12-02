@@ -21,6 +21,7 @@ def load_llm(model_path: "str | Path" = config.DEFAULT_MODEL) -> Llama:
         n_gpu_layers=config.N_GPU_LAYERS,  # 0 = no layers on the GPU
         offload_kqv=False,                 # keep the attention cache on the CPU
         op_offload=False,                  # do not send any operation to the GPU
+        use_mmap=False,                    # read weights into RAM so memory is measured honestly (D-21)
         verbose=False,
     )
 
