@@ -204,3 +204,13 @@ streamlit run app.py            # opens http://localhost:8501
 ```
 
 **Result:** ✅ tested in a browser before hand-over: 3 tabs work (Chat, Compare models, Live stats). Sample PDF → 15 pages, 99 chunks; correct answers ("8 heads", "d_model 512"); "I do not know" for the World Cup question; uploaded test PDF answered correctly; no errors in the log
+
+### Step 18 — Offline test (app venv, project root)
+
+```bash
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 streamlit run app.py
+```
+
+Then Wi-Fi off → upload a PDF → ask a question → record the screen (Cmd+Shift+5).
+
+**Result:** 🟡 checked before hand-over with offline flags: full Q&A with all internet blocked made 0 connection attempts and answered correctly; dashboard answered "dropout 0.1" correctly, all browser requests stayed on localhost. Wi-Fi-off run and video: to do

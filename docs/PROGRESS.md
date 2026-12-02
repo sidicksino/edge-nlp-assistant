@@ -103,7 +103,7 @@ What the numbers mean:
 | 15 | Write the benchmark program | ✅ `scripts/benchmark.py Q4_K_M` added 1 row to `results.csv`: load 1.73 s, accuracy **60%**, retrieval top-3 **80%**, 12.05 tokens/s (PDF definition), writing speed 70.75 tokens/s, first token 1.32 s avg. ⚠️ `memory_mb` = 2015 was inflated by memory-mapping; fixed with `use_mmap=False` (D-21), so this row will be replaced in Step 16 |
 | 16 | Benchmark the 3 versions | ✅ `results.csv` has 3 rows (see §2b). Size 3.09 → 1.65 → 0.99 GB; LLM memory 2,916 → 2,039 → 1,353 MB; writing speed 30.6 → 51.9 → 70.3 tokens/s; accuracy 70% / 80% / 60% |
 | 17 | Streamlit dashboard (3 tabs) | ✅ `app.py` tested in a browser. **Chat**: sample PDF → 15 pages, 99 chunks; Q4_K_M answered "8 heads" and "d_model 512" correctly, Q8_0 refused the World Cup question; an uploaded 1-page test PDF was answered correctly; switching document clears the old answer. **Compare models**: 4 charts + table from `results.csv` (3.1× smaller, 2.2× less memory, 2.3× faster writing for Q4_K_M). **Live stats**: each question saved (time, model, speed) to `live_stats.csv` and charted. No errors in the server log |
-| 18 | Offline test and backup video | ⬜ |
+| 18 | Offline test and backup video | 🟡 Verified by Claude with offline flags: full Q&A with **all internet connections blocked** in Python → 0 connection attempts, "8 heads" correct, World Cup → "I do not know". Dashboard in offline mode answered "dropout 0.1" correctly; all 149 browser requests went to localhost (usage stats turned off in `.streamlit/config.toml`). ⬜ Still to do by the user: real run with Wi-Fi off + screen video |
 | 19 | Put the work on GitHub | 🟡 Repo created and README pushed; code not yet |
 | 20 | Create the cloud machine | ⬜ (provider undecided) |
 | 21 | Open port 8501 | ⬜ |
@@ -113,4 +113,4 @@ Other deliverables: report ⬜ · presentation practice ⬜
 
 ## 5. Next action
 
-Step 18 (offline test with `HF_HUB_OFFLINE=1`, Wi-Fi off, backup video). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
+Finish Step 18 (Wi-Fi-off run + video), then Phase F: Step 19 (GitHub README and files). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).

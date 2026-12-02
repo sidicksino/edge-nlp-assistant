@@ -118,10 +118,14 @@ streamlit run app.py            # opens http://localhost:8501
 
 ### Step 18 — Offline mode
 
+Run the app once with internet first (MiniLM is then cached in `~/.cache/huggingface`).
+
 ```bash
-export HF_HUB_OFFLINE=1
-streamlit run app.py            # then turn Wi-Fi off and test
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 streamlit run app.py
 ```
+
+Then turn Wi-Fi off, upload a PDF, ask a question, and record the screen (Cmd+Shift+5).
+`.streamlit/config.toml` turns off Streamlit's usage statistics, so the page makes no outside requests.
 
 ## Part 2 — Cloud deployment (online, not offline)
 

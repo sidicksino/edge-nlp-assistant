@@ -1,0 +1,3 @@
+# SINO Edge runs fully offline: no usage statistics sent to Streamlit
+[browser]
+gatherUsageStats = false
