@@ -125,6 +125,38 @@ python scripts/test_embeddings.py
 
 ---
 
-## Next
+## Phase C — Document Q&A
 
-Phase C — Step 10 (choose the test PDF) and Step 11 (read and chunk it).
+### Step 10 — Download the test PDF (project root)
+
+```bash
+curl -L -o my_document.pdf https://arxiv.org/pdf/1706.03762
+ls -lh my_document.pdf && mdls -name kMDItemNumberOfPages my_document.pdf
+```
+
+**Result:** ✅ *Attention Is All You Need*, 2.1 MB, 15 pages (git-ignored)
+
+### Step 11 — Read and chunk the PDF (app venv, project root)
+
+```bash
+python scripts/test_chunking.py
+```
+
+**Result:** ✅ 15 pages, 39,597 characters → 99 chunks; overlap check PASS
+
+### Step 12 — Embed the chunks and search (app venv, project root)
+
+```bash
+python scripts/test_search.py
+```
+
+**Result:** ✅ 99 chunks embedded in 2.15 s; top chunk (score 0.692, page 5) contains "h = 8 parallel attention layers, or heads"
+
+### Step 13 — The LLM writes the answer (app venv, project root)
+
+```bash
+python scripts/test_rag.py
+python scripts/test_rag.py "What optimizer was used to train the Transformer?"
+```
+
+**Result:** ✅ "8 heads" answered correctly; World Cup question → "I do not know" (correct). ⚠️ Optimizer question → "I do not know" because search ranked the Adam chunk #17 (no invented answer)

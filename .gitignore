@@ -19,6 +19,8 @@ live_stats.csv
 
 # --- Personal / course material ---
 Project26_Complete_Guide*.pdf
+# test document (third-party copyright, kept local)
+my_document.pdf
 
 # --- OS / editor ---
 .DS_Store

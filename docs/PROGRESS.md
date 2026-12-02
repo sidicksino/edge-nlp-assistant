@@ -79,10 +79,10 @@ The cached MiniLM is a convenience only. **Step 9 is not done** until it is test
 | 7 | Quantize to Q8_0 and Q4_K_M | ✅ `q8_0` = 1,646,573,216 bytes (1,564.62 MiB, 8.50 BPW, 1.88× smaller); `q4_k_m` = 986,048,672 bytes (934.69 MiB, 5.08 BPW, **3.14× smaller**) |
 | 8 | Test the quantized LLM | ✅ `scripts/test_llm.py`: Q4_K_M on CPU (8 threads, ctx 2048, no GPU offload) loaded in 1.61 s, gave a correct one-sentence answer, 38 tokens in 0.67 s (56.6 tokens/s) |
 | 9 | Test the embedding model | ✅ `scripts/test_embeddings.py`: 384-dim vectors; car↔automobile **0.806** vs car↔bananas **0.041** → PASS |
-| 10 | Choose the test PDF (English, 5–15 pages) | ⬜ |
-| 11 | Read and chunk the PDF | ⬜ |
-| 12 | Embed and search | ⬜ |
-| 13 | LLM writes the answer | ⬜ |
+| 10 | Choose the test PDF (English, 5–15 pages) | ✅ `my_document.pdf` = *Attention Is All You Need* (arXiv 1706.03762), 15 pages, 2.1 MB; pypdf extracts text from all 15 pages (~39,600 chars). Git-ignored (third-party copyright) |
+| 11 | Read and chunk the PDF | ✅ `scripts/test_chunking.py`: 15/15 pages with text, 39,597 chars → **99 chunks** (500 chars, 100 overlap); overlap check PASS |
+| 12 | Embed and search | ✅ 99 chunks embedded in 2.15 s (99 × 384). "How many attention heads?" → #1 chunk (score 0.692, p. 5) contains "h = 8 … heads". ⚠️ Found a miss: "What optimizer was used to train the Transformer?" ranks the Adam chunk only #17 (rephrased questions find it #1). The full MiniLM top-3 check over 10 questions (Choice 6) runs after Step 14 |
+| 13 | LLM writes the answer | ✅ In-PDF: "…uses 8 parallel attention layers, or heads" (correct). Out-of-PDF (2018 World Cup): "I do not know…" (correct refusal). Optimizer question: "I do not know" because retrieval missed the chunk; the model did **not** invent an answer |
 | 14 | Write 10 test questions | ⬜ |
 | 15 | Write the benchmark program | ⬜ |
 | 16 | Benchmark the 3 versions | ⬜ |
@@ -97,4 +97,4 @@ Other deliverables: report ⬜ · presentation practice ⬜
 
 ## 5. Next action
 
-Step 10 (choose the English test PDF) and Step 11 (read and chunk it). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
+Step 14 (10 test questions) and Step 15 (benchmark program). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).

@@ -83,7 +83,21 @@ python scripts/test_embeddings.py    # Step 9: car/automobile > car/bananas
 
 Shared settings (paths, threads, context, temperature) live in `sino_edge/config.py`.
 
-### Steps 10–16
+### Steps 10–11 — Test PDF and chunking
+
+```bash
+curl -L -o my_document.pdf https://arxiv.org/pdf/1706.03762   # Step 10 (git-ignored)
+python scripts/test_chunking.py                               # Step 11
+```
+
+### Steps 12–13 — Search and full Q&A
+
+```bash
+python scripts/test_search.py   # Step 12: top-3 chunks for a known question
+python scripts/test_rag.py      # Step 13: answer + "I do not know" check
+```
+
+### Steps 14–16
 
 These need code that has not been written yet. They will be added here as each script exists.
 

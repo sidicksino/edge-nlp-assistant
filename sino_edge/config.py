@@ -27,5 +27,17 @@ N_GPU_LAYERS = 0    # CPU only, like a real edge device
 TEMPERATURE = 0.1
 MAX_TOKENS = 200
 
-# --- Embeddings (PDF Choice 6 / Step 9) --------------------------------------
+# --- Document chunking (PDF Step 11) -------------------------------------------
+TEST_PDF = PROJECT_ROOT / "my_document.pdf"
+CHUNK_SIZE = 500     # characters per chunk
+CHUNK_OVERLAP = 100  # characters repeated from the previous chunk
+
+# --- Embeddings and search (PDF Choice 6 / Steps 9 and 12) -------------------
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+TOP_K = 3            # number of chunks given to the LLM
+
+# --- Prompt (PDF Step 13) ------------------------------------------------------
+INSTRUCTION = (
+    "Answer only using the context. "
+    "If the answer is not in the context, say I do not know."
+)

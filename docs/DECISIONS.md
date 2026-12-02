@@ -29,13 +29,15 @@ Status keys: ✅ decided · 🟡 proposed (confirm before the related step) · �
 | D-15 🟡 | **Memory** = process RSS (psutil) after the 10 questions; also note peak RSS | RSS only | llama.cpp memory-maps the GGUF file, so RSS depends on which pages are touched. "After the model has worked" (PDF) gives realistic values |
 | D-16 🟡 | Live stats kept in `st.session_state` **and** appended to `live_stats.csv` (git-ignored) | Session only | The PDF says "save" but not where |
 | D-17 🟡 | Convert with `--outtype f16` as the PDF says, even though the original weights are stored in BF16 | `bf16` | The PDF and the assignment call it "16-bit/FP16". The BF16→F16 loss is negligible for this model |
+| D-19 🟡 | **Speed metric:** report (a) total response time per question, (b) tokens/s = generated tokens ÷ total generation time (the PDF's definition), and (c) prompt-processing time measured separately with streaming (time to first token) | Only (b) | Step 13 showed 7.8–10.9 tokens/s with a ~3-chunk prompt vs 56.6 tokens/s with a short prompt (Step 8). On CPU, reading the ~400-token prompt dominates the time, so (b) alone hides where the time goes |
+| D-20 🟡 | **Retrieval quality:** keep MiniLM + 500/100 chunks + top-3 for now; decide after the 10-question top-3 check (Choice 6). If many misses: first try top-4 / 800-char chunks (PDF troubleshooting), then BGE-small | Switch now | One known miss so far (optimizer question, Adam chunk ranked #17). One question is not enough evidence |
 
 ## Open questions ❓
 
 | ID | Question | Blocks | Notes |
 |----|----------|--------|-------|
 | Q-01 | **AWS EC2 or Azure VM?** And which instance size? | Step 20 | Need ≥ 4 GB RAM (e.g. a 2 vCPU / 4 GB class). Check current prices; free-tier 1 GB machines are too small. Do you have student credits (AWS Educate / Azure for Students)? |
-| Q-02 | **Which English test PDF** (5–15 pages, text-based)? | Step 10 | Must be a document you know well, to write the 10 keyword questions |
+| Q-02 ✅ | Test PDF: *Attention Is All You Need* (Vaswani et al., 2017, arXiv 1706.03762), 15 pages. Kept local only | Step 10 | Chosen 2026-12-02. Rich in exact facts (8 heads, 6 layers, BLEU 28.4), good for keyword accuracy |
 | Q-03 | How to get Q4_K_M onto the VM: **scp** or your own **Hugging Face model repo**? | Step 22 | scp is simpler; HF needs an account and token |
 | Q-04 | Does the original assignment text (not this guide) require **ONNX** too? | — | The PDF mentions "GGUF/ONNX in your assignment text". We only have the guide. Plan: GGUF only, unless the teacher requires ONNX |
 | Q-05 | Is a **report template / length / format** required? | Report | Not specified in the PDF |
