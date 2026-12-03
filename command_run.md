@@ -616,3 +616,33 @@ Sidick: "Yes, light too" (the app should open in light mode, like the website).
 | Pick Light again | light ✅ |
 
 `npm run build` ✅.
+
+## Portfolio: SINO Edge entry prepared
+
+```bash
+magick site/assets/screens/workspace-light.webp -resize 1200x -gravity north -crop 1200x673+0+0 +repage -quality 85 docs/portfolio/sino-edge-cover.webp
+```
+
+Result: `docs/portfolio/sino-edge-cover.webp`, 1200 × 673 (same size as the other portfolio covers), 57 KB.
+The entry text (EN/FR) is in `docs/portfolio/portfolio-entry.md`. Projects are added through the
+portfolio dashboard (`/admin`), which saves to the API and rebuilds the site on Publish.
+
+## Release v0.1.0: Windows published, macOS job fixed
+
+Result of the first run: the Windows installer built in 18 min and was published
+(`SINO-Edge-Windows-x64-setup.exe`, 28.7 MB). The macOS job was cancelled after 1 s:
+GitHub said "The configuration 'macos-14-arm64-us-default' is not supported" (the macos-14 machine was retired).
+Fix: `.github/workflows/release.yml` now uses `macos-15` (still Apple Silicon). The YAML still parses.
+
+## Portfolio: SINO Edge written into SidickPortfolio
+
+- `public/images/projects/sino-edge.webp`: the cover image
+- `src/data/projects.local.json`: the SINO Edge entry (EN/FR)
+- `src/data/projectData.js`: adds local projects to the API list; one that also exists in the dashboard (same English title) is skipped
+
+```bash
+npx eslint src/data/projectData.js   # no errors
+npx vite build --outDir <scratchpad>  # built in 255 ms
+```
+
+Checked in the browser: the SINO Edge card appears in Featured Work and the image loads (1200 px).

@@ -83,7 +83,7 @@ LLM and no user documents in the cloud.
 | 7 | Document library + model manager | ✅ import/delete PDFs, download/cancel/switch/delete models; `test_api.py` 39/39 (2026-12-03). Download host: Phase 11 |
 | 8 | Offline test | ✅ `scripts/test_offline.py` 15/15: full flow with the internet blocked, 10/10 answers, 0 internet attempts, only 127.0.0.1 connections (2026-12-03). Wi-Fi-off run in the window: by Sidick |
 | 9 | Performance monitor + tuning | ✅ live memory + CPU charts, model load, first word, writing speed, search time, recent answers; model loads at start; threads fit the CPU (2026-12-03) |
-| 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | 🔶 macOS ✅ (2026-12-03): engine 107 MB, starts in 0.4 s; DMG 43 MB, installs and runs, engine stops with the app. Windows: GitHub Actions build + test on Sidick's PC |
+| 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | 🔶 macOS ✅ (2026-12-03): engine 107 MB, starts in 0.4 s; DMG 43 MB, installs and runs, engine stops with the app. Windows: CI build ✅ (v0.1.0, 28.7 MB installer published); still to test on Sidick's PC. CI macOS job moved to macos-15 (macos-14 retired) |
 | 11 | Download website + model hosting + updates | 🔶 prepared (2026-12-03): landing page `site/` (for Vercel), models from Hugging Face with sha256 check, "Check for updates" in Settings. Next: upload models, deploy the site, first release v0.1.0 |
 
 ## 4b. Distribution (decided 2026-12-03)
