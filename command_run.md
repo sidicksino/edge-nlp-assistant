@@ -850,3 +850,37 @@ LibreOffice is not installed (the `soffice` link points to a missing app), and P
 Report and demo now use the desktop app instead of the Streamlit dashboard:
 - `docs/FINAL_REPORT.md` figures: Workspace, Models and Performance screens, and the two chart slides (`docs/images/benchmark-charts.jpg`, `docs/images/hybrid-search-chart.jpg`). The Streamlit screenshots were removed.
 - `docs/DEMO_SCRIPT.md`: the backup video is recorded in the desktop app, and the numbers are shown on slide 5.
+
+## Fix: app stuck on "Starting AI engine…" (v0.1.2 installed)
+
+Seen on the installed v0.1.2: the sidebar kept saying "Starting AI engine…" and Models was empty, though the engine was running and listening on 127.0.0.1. Restarting did not help.
+
+```bash
+./sino-backend --port 0 --watch-stdin --data-dir <tmp>                     # no models: SINO_BACKEND_READY after ~1 s
+./sino-backend --port 0 --watch-stdin --data-dir <tmp> --models-dir <real>  # models installed: nothing printed in 75 s
+```
+
+Cause: with models installed, the engine loads them in the background at start (warm-up). While llama.cpp loads a model with `verbose=False`, it points stdout and stderr at /dev/null. The ready line was printed during that moment, so it was thrown away and the app waited forever.
+
+Fixes:
+- `backend/__main__.py`: the ready line goes through a private copy of stdout (`os.dup`), which llama.cpp's redirect does not touch.
+- `desktop/src/lib/backend.ts`: the window listens first, then asks the shell, and asks again every 0.5 s while "starting" (covers a missed event).
+
+```bash
+.venv/bin/python -m backend --data-dir <tmp> --models-dir <real>   # fixed: ready line at once; old code: nothing in 40 s
+.venv/bin/python scripts/test_api.py                               # All 44 checks passed
+cd desktop && npx tsc --noEmit                                    # OK
+```
+
+Ships as v0.1.3. No workaround on v0.1.2 except turning off model preloading in Settings, which the stuck app can't reach.
+
+## Version 0.1.3
+
+Version set to 0.1.3 in `backend/__init__.py`, `desktop/package.json`, `desktop/package-lock.json`, `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml` and `desktop/src-tauri/Cargo.lock` (sino-edge entry).
+
+```bash
+.venv/bin/python scripts/test_api.py                        # All 44 checks passed
+cd desktop && npx tsc --noEmit                             # OK
+cd desktop/src-tauri && cargo build --release --locked --offline   # builds, lock file matches
+git tag v0.1.3 && git push origin v0.1.3                   # Sidick: GitHub builds the installers
+```

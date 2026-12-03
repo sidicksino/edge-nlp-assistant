@@ -87,6 +87,7 @@ LLM and no user documents in the cloud.
 | 11 | Download website + model hosting + updates | ✅ (2026-12-03) site live at https://sino-edge.vercel.app with direct Mac/Windows downloads; models on Hugging Face with sha256 check; "Check for updates" in Settings; v0.1.0 released |
 | 12 | Smarter answers (after the Windows test) | ✅ code + tests (2026-12-03): app prompt with examples, PDF links passed to the model, "not in this document" replies that suggest a question, Markdown answers with clickable links; greetings and small talk answered on their own (no search, never playing the author); `scripts/test_answers.py` 18/18. Ships as v0.1.1 |
 | 13 | Word + text files, name greeting, new hero | ✅ code + tests (2026-12-03): .docx/.txt/.md import cited by "part"; `test_documents.py` 21/21, `test_api.py` 44/44, `test_answers.py` 24/24; first-launch name for the Home greeting (editable in Settings); Aurora glass hero on the site. Ships as v0.1.2. Images (OCR) later |
+| 14 | Fix: stuck on "Starting AI engine…" | ✅ code (2026-12-03): llama.cpp silenced stdout while loading models at start, swallowing the ready line; it now uses a private copy of stdout. The window also re-asks every 0.5 s. `test_api.py` 44/44, `tsc` OK. Ships as v0.1.3 |
 
 ## 4b. Distribution (decided 2026-12-03)
 

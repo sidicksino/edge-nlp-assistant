@@ -33,10 +33,22 @@ function start() {
     publish(port && token ? { status: "ready", port, token } : { status: "preview" });
     return;
   }
-  listen<BackendStatus>("backend-status", (e) => publish(e.payload));
-  invoke<BackendStatus>("backend_status").then((s) => {
-    if (current.status === "starting") publish(s); // an event may already have arrived
-  });
+  // The engine can be ready in about a second, before this window is listening, so the
+  // one-time "backend-status" event may be missed. So: listen first, then ask the shell,
+  // and keep asking every half second while still "starting".
+  const ask = () =>
+    invoke<BackendStatus>("backend_status")
+      .then((s) => {
+        if (current.status === "starting" && s.status !== "starting") publish(s);
+      })
+      .catch(() => {});
+  listen<BackendStatus>("backend-status", (e) => publish(e.payload))
+    .catch(() => {})
+    .finally(ask);
+  const timer = setInterval(() => {
+    if (current.status !== "starting") clearInterval(timer);
+    else ask();
+  }, 500);
 }
 
 /** React hook: the engine's current status, updated live. */

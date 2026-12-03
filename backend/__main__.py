@@ -38,6 +38,11 @@ def main() -> None:
     parser.add_argument("--watch-stdin", action="store_true",
                         help="exit when stdin closes (the app closed or crashed)")
     args = parser.parse_args()
+    # A private copy of stdout for the ready line. While llama.cpp loads a model it points
+    # stdout and stderr at /dev/null (verbose=False). The model warm-up below runs at the
+    # same moment, so a plain print() of the ready line could be thrown away and the app
+    # would wait forever on "Starting AI engine...". A duplicated descriptor is not affected.
+    ready_out = os.fdopen(os.dup(sys.stdout.fileno()), "w", buffering=1)
     guard = NetGuard(block=args.block_internet).install()  # first, before anything can connect
 
     # Tuning (Phase 9): our benchmark used 8 threads on the M1 Pro's 8 performance cores.
@@ -65,7 +70,8 @@ def main() -> None:
     def announce():
         while not server.started:
             time.sleep(0.02)
-        print("SINO_BACKEND_READY " + json.dumps({"port": port, "token": args.token}), flush=True)
+        ready_out.write("SINO_BACKEND_READY " + json.dumps({"port": port, "token": args.token}) + "\n")
+        ready_out.flush()
 
     threading.Thread(target=announce, daemon=True).start()
 
