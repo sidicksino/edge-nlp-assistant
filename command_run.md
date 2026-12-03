@@ -534,3 +534,47 @@ cd desktop && npm run package -- --bundles dmg
 - **Sidick's copy in /Applications** (checked from outside, Claude): app running, packaged engine started from `SINO Edge.app/Contents/Resources/sino-backend`, listening on `127.0.0.1` only, error log empty, 1.5 GB memory = model already loaded in the background.
 - **Fresh first launch** (Claude, copy from the DMG with an empty user folder): engine ready in 1.3 s, empty data folder created (`documents`, `index`, `models`, `sino.db`). After the app was killed, the app **and** its engine were gone.
 - Still to test: model download from Hugging Face (after upload), Windows installer (after the GitHub Actions build), download through the website (Gatekeeper / SmartScreen steps).
+
+---
+
+## Desktop Phase 11 (part 2): models on Hugging Face (2026-12-03)
+
+Sidick uploaded the model card and the 3 models:
+
+```bash
+.venv/bin/hf auth login
+for f in packaging/huggingface/README.md models/qwen2.5-1.5b-instruct-q4_k_m.gguf models/qwen2.5-1.5b-instruct-q8_0.gguf models/all-minilm-l6-v2-f32.gguf; do .venv/bin/hf upload sidicksino/sino-edge-models "$f" "$(basename "$f")" || break; done
+```
+
+Result: https://huggingface.co/sidicksino/sino-edge-models (4 commits).
+
+### Download test from Hugging Face (run by Claude, packaged engine, empty data folder)
+
+**Result:** ✅
+- MiniLM: 91 MB in 19 s (4.8 MB/s), checksum OK
+- Q4_K_M: 986 MB in 170 s (5.8 MB/s), checksum OK
+- the 8 connections (huggingface.co + its download servers) were counted, as Settings shows them
+
+### Check before making the repository public (Claude)
+
+`git ls-files` and the full history: no secrets or tokens (scan for Hugging Face, GitHub, OpenAI and AWS key patterns), no PDF, no model files. Only code, docs and the result CSVs.
+
+---
+
+## Landing page redesign with real app screenshots (2026-12-03)
+
+Sidick asked for a more beautiful landing page with screenshots of the desktop app.
+
+### Screenshots (run by Claude)
+
+- A backend with a fresh data folder + the interface (`npx vite --port 1421`), filled with real content: models, the PDF (shown as "Attention Is All You Need.pdf"), real conversations.
+- One answer was **wrong** (BLEU 41.0 for English-to-German; the paper says 28.4, 41.0 is English-to-French). That chat was deleted and is not on the website.
+- `desktop/src/App.tsx`, `desktop/src/lib/theme.tsx`: development-only address options `?page=…`, `?chat=…`, `?theme=…` to open a screen directly (ignored in the installed app).
+- Captured with headless Google Chrome at 2x (2880 x 1800): Workspace (dark + light), Home, Documents, Models, Performance (while 4 answers were being written, so the CPU chart shows real activity), Settings. Converted with `cwebp -q 80` → `site/assets/screens/*.webp` (74–175 KB each) and a social preview `site/assets/og.jpg`.
+
+### New design (`site/index.html`, `style.css`, `main.js`)
+
+Hero with the real Workspace screenshot (tilts flat as you scroll) and live badges · "Built on" strip · measured numbers (count up) · **interactive tour** of the 6 screens (auto-plays, click to choose) · feature tiles with zoomed parts of the screenshots (sources, CPU chart, light mode), offline card, model sizes, hybrid-search result · privacy section with a diagram · 3 steps · download cards (visitor's system highlighted) with first-launch help · FAQ.
+Still no tracking, no outside fonts or scripts (only the GitHub API for the version number). Mac (Apple) and Windows buttons link to `releases/latest/download/…`.
+
+**Checked (Claude):** full-page captures at 1440 px and 390 px (phone), tour tabs, OS detection, download links, no console errors (the only 404 is the version lookup: no release yet). Preview of the whole page: `docs/landing-page-preview.jpg`.

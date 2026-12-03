@@ -18,7 +18,10 @@ function systemTheme(): "dark" | "light" {
 /** Dark is the default; the choice is remembered between launches. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoice] = useState<ThemeChoice>(
-    () => (localStorage.getItem(STORAGE_KEY) as ThemeChoice | null) ?? "dark",
+    () =>
+      ((import.meta.env.DEV && new URLSearchParams(window.location.search).get("theme")) as ThemeChoice | null) ??
+      (localStorage.getItem(STORAGE_KEY) as ThemeChoice | null) ??
+      "dark",
   );
   const [system, setSystem] = useState(systemTheme);
 

@@ -3,161 +3,293 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SINO Edge — Ask your PDFs. Offline.</title>
-  <meta name="description" content="A desktop app that answers questions about your PDF documents with a local AI model. Free for macOS and Windows. Nothing leaves your computer." />
-  <meta property="og:title" content="SINO Edge — Ask your PDFs. Offline." />
-  <meta property="og:description" content="Answers with page numbers, from an AI model that runs on your own computer." />
-  <meta property="og:image" content="/assets/icon.png" />
-  <meta name="theme-color" content="#0c0d10" />
+  <title>SINO Edge — Ask your PDFs. Offline. Private.</title>
+  <meta name="description" content="SINO Edge answers questions about your PDF documents with an AI model that runs on your own computer. Free for macOS and Windows. Works offline. Nothing leaves your computer." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="SINO Edge — Ask your PDFs. Offline. Private." />
+  <meta property="og:description" content="Answers with page numbers, from an AI model that runs on your own computer. Free for Mac and Windows." />
+  <meta property="og:image" content="/assets/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#08090b" />
   <link rel="icon" type="image/png" href="/assets/icon.png" />
+  <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/screens/workspace.webp" as="image" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <header class="nav">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ================= Nav ================= -->
+  <header class="nav" id="nav">
     <div class="wrap nav-inner">
-      <a href="#" class="brand" aria-label="SINO Edge home">
+      <a href="#top" class="brand" aria-label="SINO Edge, back to top">
         <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo" /></svg>
         <span>SINO Edge</span>
       </a>
-      <nav class="nav-links">
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#tour">Tour</a>
         <a href="#features">Features</a>
-        <a href="#how">How it works</a>
-        <a href="#first-open">First launch</a>
+        <a href="#privacy">Privacy</a>
         <a href="#faq">FAQ</a>
       </nav>
-      <a class="btn btn-small" href="#download">Download</a>
+      <a class="btn btn-light btn-sm" href="#download">Download <span aria-hidden="true">↓</span></a>
     </div>
   </header>
 
-  <main>
-    <!-- Hero -->
-    <section class="hero wrap" id="download">
-      <p class="eyebrow"><span class="dot"></span> Private · on-device AI</p>
-      <h1>Ask your PDFs anything.<br /><span class="grad">Nothing leaves your computer.</span></h1>
-      <p class="lead">SINO Edge reads your documents and answers your questions with the page numbers it used. The AI model runs on your own computer, so it works offline and your files stay private.</p>
-
-      <div class="cta">
-        <a class="btn btn-primary" id="dl-primary" data-os="mac" href="https://github.com/sidicksino/edge-nlp-assistant/releases/latest/download/SINO-Edge-macOS-arm64.dmg">
-          <span class="os-icon" aria-hidden="true"></span>
-          <span><b id="dl-primary-label">Download for Mac</b><small id="dl-primary-sub">Apple Silicon · .dmg</small></span>
+  <main id="top">
+    <!-- ================= Hero ================= -->
+    <section class="hero">
+      <div class="wrap hero-copy">
+        <a class="pill reveal" href="#privacy">
+          <span class="live"></span> 100% on-device · works with Wi-Fi off <span class="pill-arrow">→</span>
         </a>
-        <a class="btn btn-ghost" id="dl-secondary" data-os="windows" href="https://github.com/sidicksino/edge-nlp-assistant/releases/latest/download/SINO-Edge-Windows-x64-setup.exe">
-          <span class="os-icon" aria-hidden="true"></span>
-          <span><b id="dl-secondary-label">Download for Windows</b><small id="dl-secondary-sub">Windows 10 / 11 · .exe</small></span>
-        </a>
+        <h1 class="reveal">Chat with your PDFs.<br /><span class="shine">Nothing leaves your computer.</span></h1>
+        <p class="lead reveal">SINO Edge reads your documents and answers your questions, with the page numbers it used. The AI runs on your own Mac or PC: free, fast and private.</p>
+        <div class="cta reveal">
+          <a class="btn btn-light btn-lg dl" data-slot="primary" href="https://github.com/sidicksino/edge-nlp-assistant/releases/latest/download/SINO-Edge-macOS-arm64.dmg">
+            <span class="os-icon mac" aria-hidden="true"></span>
+            <span class="dl-text"><b>Download for Mac</b><small>Apple Silicon · 43 MB</small></span>
+          </a>
+          <a class="btn btn-glass btn-lg dl" data-slot="secondary" href="https://github.com/sidicksino/edge-nlp-assistant/releases/latest/download/SINO-Edge-Windows-x64-setup.exe">
+            <span class="os-icon win" aria-hidden="true"></span>
+            <span class="dl-text"><b>Download for Windows</b><small>Windows 10 / 11</small></span>
+          </a>
+        </div>
+        <p class="fine reveal">Free · v<span class="version">0.1.0</span> · no account · the AI model (1 GB) downloads once inside the app</p>
       </div>
-      <p class="fine" id="release-line">Free · version <span id="version">0.1.0</span> · then a one-time 1 GB AI model download inside the app</p>
 
-      <!-- App preview (built in HTML, real answer from our test set) -->
-      <div class="window" role="img" aria-label="SINO Edge window answering a question about a PDF with page sources">
-        <div class="win-bar"><i></i><i></i><i></i><span>SINO Edge</span></div>
-        <div class="win-body">
-          <aside class="win-side">
-            <div class="side-brand"><svg class="mark" viewBox="0 0 32 32"><use href="#logo" /></svg> SINO Edge</div>
-            <div class="side-item active">AI Workspace</div>
-            <div class="side-item">Documents</div>
-            <div class="side-item">Models</div>
-            <div class="side-item">Performance</div>
-            <div class="side-label">Recent chats</div>
-            <div class="side-chat">Which optimizer was used?</div>
-            <div class="side-chat">How long did training take?</div>
-            <div class="side-engine"><span class="dot"></span> Ready · works offline<small>Qwen2.5-1.5B · 4-bit</small></div>
-          </aside>
-          <div class="win-chat">
-            <div class="doc-pill">📄 my_document.pdf · 15 pages</div>
-            <div class="msg user">Which optimizer was used to train the Transformer?</div>
-            <div class="msg ai">
-              <p>The optimizer used to train the Transformer was <b>Adam</b>.</p>
-              <div class="sources"><span>p. 7</span><span>p. 8</span><span>p. 10</span></div>
-              <div class="metrics">first word 1.2 s · 69.6 tok/s · search 3 ms · Q4_K_M</div>
-            </div>
-            <div class="composer">Ask anything about my_document… <span class="send">↑</span></div>
+      <div class="wrap hero-shot">
+        <div class="glow" aria-hidden="true"></div>
+        <figure class="frame tilt">
+          <div class="frame-bar"><i></i><i></i><i></i><span>SINO Edge</span></div>
+          <img src="/assets/screens/workspace.webp" width="2880" height="1800" alt="SINO Edge answering questions about a research paper, with the source passages and page numbers on the right" />
+        </figure>
+        <!-- Floating callouts (real values from this screenshot) -->
+        <div class="float f1" aria-hidden="true"><span class="k">first word</span><span class="v">1.31 s</span></div>
+        <div class="float f2" aria-hidden="true"><span class="k">sources</span><span class="v">p. 5 · 7 · 15</span></div>
+        <div class="float f3" aria-hidden="true"><span class="live"></span><span class="v">0 connections</span></div>
+      </div>
+    </section>
+
+    <!-- ================= Built with ================= -->
+    <section class="wrap stack reveal" aria-label="Built with">
+      <span>Built on</span>
+      <b>llama.cpp</b><b>Qwen2.5-1.5B</b><b>MiniLM</b><b>BM25</b><b>Tauri</b><b>FastAPI</b>
+    </section>
+
+    <!-- ================= Numbers ================= -->
+    <section class="wrap numbers" aria-label="Measured results">
+      <div class="num reveal"><b data-count="100" data-suffix="%">100%</b><span>correct on our 10 test questions</span></div>
+      <div class="num reveal"><b>~1.3<small>s</small></b><span>until the first word of an answer</span></div>
+      <div class="num reveal"><b data-count="70" data-prefix="~">~70</b><span>word pieces per second while writing</span></div>
+      <div class="num reveal"><b data-count="0">0</b><span>bytes of your documents sent online</span></div>
+    </section>
+
+    <!-- ================= Tour ================= -->
+    <section class="wrap section" id="tour">
+      <div class="section-head reveal">
+        <p class="kicker">Take the tour</p>
+        <h2>Everything in one calm window.</h2>
+        <p class="sub">Real screenshots from the app, not mock-ups. Click through the screens.</p>
+      </div>
+
+      <div class="tour reveal">
+        <div class="tour-tabs" role="tablist" aria-label="App screens">
+          <button role="tab" aria-selected="true" data-shot="workspace"><b>AI Workspace</b><span>Ask, read the answer, check the pages</span></button>
+          <button role="tab" aria-selected="false" data-shot="home"><b>Home</b><span>Start a question in one click</span></button>
+          <button role="tab" aria-selected="false" data-shot="library"><b>Documents</b><span>Drop PDFs, indexed in seconds</span></button>
+          <button role="tab" aria-selected="false" data-shot="models"><b>Models</b><span>Pick 4-bit or 8-bit, download once</span></button>
+          <button role="tab" aria-selected="false" data-shot="performance"><b>Performance</b><span>Live memory, CPU and speed</span></button>
+          <button role="tab" aria-selected="false" data-shot="settings"><b>Settings</b><span>Offline mode, privacy, themes</span></button>
+        </div>
+        <figure class="frame tour-frame">
+          <div class="frame-bar"><i></i><i></i><i></i><span id="tour-title">AI Workspace</span></div>
+          <img id="tour-img" src="/assets/screens/workspace.webp" width="2880" height="1800" loading="lazy" alt="AI Workspace screen" />
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================= Features (bento) ================= -->
+    <section class="wrap section" id="features">
+      <div class="section-head reveal">
+        <p class="kicker">Why SINO Edge</p>
+        <h2>A real AI assistant.<br />Without the cloud.</h2>
+      </div>
+
+      <div class="bento">
+        <article class="tile t-sources reveal">
+          <div class="tile-copy">
+            <h3>Answers you can check</h3>
+            <p>Every answer lists the passages and page numbers it came from. Open the sources panel and read the original text next to the answer.</p>
           </div>
+          <div class="crop crop-sources"><img src="/assets/screens/workspace.webp" loading="lazy" alt="Sources panel showing three passages with page numbers" /></div>
+        </article>
+
+        <article class="tile t-offline reveal">
+          <div class="tile-copy">
+            <h3>Works with Wi-Fi off</h3>
+            <p>Importing, searching and answering never touch the internet. The app even counts its own connections.</p>
+          </div>
+          <div class="offline-card" aria-hidden="true">
+            <div class="oc-row"><span>Data sent to the internet</span><b class="ok">None · 0 connections</b></div>
+            <div class="oc-row"><span>AI engine</span><b><span class="live"></span> 127.0.0.1 only</b></div>
+            <div class="oc-row"><span>Offline mode</span><span class="switch on"></span></div>
+          </div>
+        </article>
+
+        <article class="tile t-perf reveal">
+          <div class="tile-copy">
+            <h3>See the AI work</h3>
+            <p>Live memory and CPU charts, time to first word, writing speed and search time for every answer.</p>
+          </div>
+          <div class="crop crop-perf"><img src="/assets/screens/performance.webp" loading="lazy" alt="Performance screen with a CPU chart spiking for each answer" /></div>
+        </article>
+
+        <article class="tile t-model reveal">
+          <div class="tile-copy">
+            <h3>Our own compact model</h3>
+            <p>Qwen2.5-1.5B, compressed by us with llama.cpp. The 4-bit version is a third of the size with the same accuracy.</p>
+          </div>
+          <div class="bars" aria-label="Model sizes">
+            <div class="bar"><span>F16 · original</span><i class="w100"></i><b>3.1 GB</b></div>
+            <div class="bar"><span>Q8_0 · 8-bit</span><i class="w53"></i><b>1.65 GB</b></div>
+            <div class="bar hi"><span>Q4_K_M · 4-bit</span><i class="w32"></i><b>986 MB</b></div>
+          </div>
+        </article>
+
+        <article class="tile t-search reveal">
+          <div class="tile-copy">
+            <h3>Smarter search</h3>
+            <p>Finds passages by meaning (MiniLM) and by exact words (BM25) at the same time.</p>
+          </div>
+          <div class="compare" aria-label="Accuracy before and after hybrid search">
+            <div><span>meaning only</span><b>60–80%</b></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="hi"><span>hybrid</span><b>100%</b></div>
+          </div>
+        </article>
+
+        <article class="tile t-theme reveal">
+          <div class="tile-copy">
+            <h3>Light or dark</h3>
+            <p>A quiet interface that follows your system, or your taste.</p>
+          </div>
+          <div class="crop crop-light"><img src="/assets/screens/workspace-light.webp" alt="The AI Workspace in light mode" /></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= Privacy ================= -->
+    <section class="wrap section" id="privacy">
+      <div class="privacy reveal">
+        <div class="privacy-copy">
+          <p class="kicker">Private by design</p>
+          <h2>Your documents stay on your computer.</h2>
+          <ul class="checks">
+            <li><b>No account, no cloud.</b> Documents, questions and answers live in a folder on your computer.</li>
+            <li><b>Locked to your machine.</b> The AI engine only accepts connections from your own computer, with a new secret key at every launch.</li>
+            <li><b>Internet only when you ask.</b> Downloading a model or checking for updates. Both are counted in Settings.</li>
+          </ul>
+        </div>
+        <div class="flow" aria-label="How a question is answered on your computer">
+          <div class="flow-box"><span class="fi">📄</span><b>Your PDF</b><small>stays in your folder</small></div>
+          <div class="flow-line"><i></i></div>
+          <div class="flow-box core"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo" /></svg><b>SINO Edge engine</b><small>search + Qwen2.5 on your CPU</small></div>
+          <div class="flow-line"><i></i></div>
+          <div class="flow-box"><span class="fi">💬</span><b>Answer + pages</b><small>in about a second</small></div>
+          <div class="cloud-x" aria-hidden="true"><span>☁</span><i></i><small>no cloud</small></div>
         </div>
       </div>
     </section>
 
-    <!-- Numbers -->
-    <section class="wrap numbers" aria-label="Measured results">
-      <div><b>100%</b><span>correct on our 10 test questions</span></div>
-      <div><b>~1.2 s</b><span>to the first word of an answer</span></div>
-      <div><b>0 bytes</b><span>of your documents sent online</span></div>
-      <div><b>1.35 GB</b><span>memory with the 4-bit model</span></div>
-    </section>
-
-    <!-- Features -->
-    <section class="wrap section" id="features">
-      <h2>Everything runs on your computer</h2>
-      <p class="section-lead">No account, no cloud, no subscription. Measured on a MacBook Pro (M1 Pro).</p>
-      <div class="grid">
-        <article class="card"><div class="ic">⌁</div><h3>Works offline</h3><p>After the first model download, turn Wi-Fi off: importing, searching and answering all keep working. The app shows how many connections it made (zero).</p></article>
-        <article class="card"><div class="ic">§</div><h3>Answers with sources</h3><p>Every answer shows the passages and page numbers it came from, so you can check it in the document.</p></article>
-        <article class="card"><div class="ic">◆</div><h3>Our own compact model</h3><p>Qwen2.5-1.5B-Instruct, compressed by us with llama.cpp to 4-bit (986 MB) or 8-bit (1.6 GB). Same accuracy as the full 3 GB model.</p></article>
-        <article class="card"><div class="ic">⌕</div><h3>Smart search</h3><p>Finds passages by meaning (MiniLM) and by exact words (BM25) together. That combination took our accuracy from 60–80% to 100%.</p></article>
-        <article class="card"><div class="ic">∿</div><h3>Live performance</h3><p>See memory, CPU, time to first word and writing speed while the AI works, for every answer.</p></article>
-        <article class="card"><div class="ic">▤</div><h3>Library and chats</h3><p>Keep many PDFs, ask follow-up questions, and come back to saved conversations later.</p></article>
+    <!-- ================= How it works ================= -->
+    <section class="wrap section">
+      <div class="section-head reveal">
+        <p class="kicker">Get started</p>
+        <h2>Ready in three steps.</h2>
       </div>
-    </section>
-
-    <!-- How it works -->
-    <section class="wrap section" id="how">
-      <h2>Three steps</h2>
       <ol class="steps">
-        <li><b>Install</b><span>Download the app for your computer (about 40–60 MB) and open it.</span></li>
-        <li><b>Get the AI model once</b><span>In <i>Models</i>, click Download. 1 GB, a few minutes. This is the only time the app needs the internet.</span></li>
-        <li><b>Import a PDF and ask</b><span>Drop a PDF in <i>Documents</i>, then ask questions in the AI Workspace. Offline from now on.</span></li>
+        <li class="reveal"><span class="step-n">1</span><b>Install the app</b><p>Download for Mac or Windows and open it. About 45 MB.</p></li>
+        <li class="reveal"><span class="step-n">2</span><b>Get the AI model once</b><p>In <i>Models</i>, click Download: 1 GB, a few minutes. The only time the app needs the internet.</p></li>
+        <li class="reveal"><span class="step-n">3</span><b>Drop a PDF and ask</b><p>Your answers come with page numbers. Offline from now on.</p></li>
       </ol>
     </section>
 
-    <!-- First open (unsigned app) -->
-    <section class="wrap section" id="first-open">
-      <h2>Opening it the first time</h2>
-      <p class="section-lead">SINO Edge is a free student project and is not yet signed with a paid Apple or Microsoft certificate, so your computer asks you to confirm once.</p>
-      <div class="tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-tab="mac">macOS</button>
-        <button role="tab" aria-selected="false" data-tab="windows">Windows</button>
-      </div>
-      <div class="tab-panel" data-panel="mac">
-        <ol>
-          <li>Open the downloaded <code>.dmg</code> and drag <b>SINO Edge</b> into <b>Applications</b>.</li>
-          <li>Open SINO Edge from Applications. macOS says it cannot check the developer: click <b>Done</b>.</li>
-          <li>Open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b> next to SINO Edge, then confirm.</li>
-          <li>From now on it opens normally.</li>
-        </ol>
-      </div>
-      <div class="tab-panel" data-panel="windows" hidden>
-        <ol>
-          <li>Run the downloaded <code>SINO-Edge-Windows-x64-setup.exe</code>.</li>
-          <li>If Windows shows <b>“Windows protected your PC”</b>, click <b>More info</b>, then <b>Run anyway</b>.</li>
-          <li>Follow the installer (no administrator rights needed). SINO Edge appears in the Start menu.</li>
-        </ol>
+    <!-- ================= Download ================= -->
+    <section class="wrap section" id="download">
+      <div class="download reveal">
+        <svg class="dl-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo" /></svg>
+        <h2>Download SINO Edge</h2>
+        <p class="sub">Free. Version <span class="version">0.1.0</span>. No account needed.</p>
+        <div class="dl-cards">
+          <a class="dl-card dl" data-slot="mac" href="https://github.com/sidicksino/edge-nlp-assistant/releases/latest/download/SINO-Edge-macOS-arm64.dmg">
+            <span class="os-icon mac big" aria-hidden="true"></span>
+            <b>macOS</b>
+            <small>Apple Silicon (M1 or newer) · macOS 11+</small>
+            <span class="btn btn-light btn-sm">Download .dmg <span class="size" data-os="mac"></span></span>
+          </a>
+          <a class="dl-card dl" data-slot="windows" href="https://github.com/sidicksino/edge-nlp-assistant/releases/latest/download/SINO-Edge-Windows-x64-setup.exe">
+            <span class="os-icon win big" aria-hidden="true"></span>
+            <b>Windows</b>
+            <small>Windows 10 / 11, 64-bit · AVX2 processor</small>
+            <span class="btn btn-light btn-sm">Download .exe <span class="size" data-os="windows"></span></span>
+          </a>
+        </div>
+        <p class="fine">Needs 8 GB of memory and 3 GB of free disk. <a href="https://github.com/sidicksino/edge-nlp-assistant/releases">All versions</a></p>
+
+        <details class="first-open">
+          <summary>First launch: your computer asks you to confirm once</summary>
+          <div class="fo-grid">
+            <div>
+              <h3><span class="os-icon mac" aria-hidden="true"></span> macOS</h3>
+              <ol>
+                <li>Open the <code>.dmg</code> and drag <b>SINO Edge</b> into <b>Applications</b>.</li>
+                <li>Open it. If macOS says it can't check the developer, click <b>Done</b>.</li>
+                <li>Go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</li>
+              </ol>
+            </div>
+            <div>
+              <h3><span class="os-icon win" aria-hidden="true"></span> Windows</h3>
+              <ol>
+                <li>Run <code>SINO-Edge-Windows-x64-setup.exe</code>.</li>
+                <li>If you see <b>“Windows protected your PC”</b>, click <b>More info → Run anyway</b>.</li>
+                <li>No administrator rights needed. Find it in the Start menu.</li>
+              </ol>
+            </div>
+          </div>
+          <p class="fine">This happens because SINO Edge is a free student project, not yet signed with a paid Apple or Microsoft certificate.</p>
+        </details>
       </div>
     </section>
 
-    <!-- Requirements -->
-    <section class="wrap section">
-      <h2>Requirements</h2>
-      <div class="req">
-        <div><h3>macOS</h3><p>macOS 11 or later · Apple Silicon (M1 or newer) · 8 GB memory · 3 GB free disk</p></div>
-        <div><h3>Windows</h3><p>Windows 10 or 11, 64-bit · a processor from 2013 or newer (AVX2) · 8 GB memory · 3 GB free disk</p></div>
+    <!-- ================= FAQ ================= -->
+    <section class="wrap section narrow" id="faq">
+      <div class="section-head reveal">
+        <p class="kicker">FAQ</p>
+        <h2>Questions, answered.</h2>
       </div>
-    </section>
-
-    <!-- FAQ -->
-    <section class="wrap section" id="faq">
-      <h2>Questions</h2>
-      <details><summary>Are my documents uploaded anywhere?</summary><p>No. Documents, questions and answers stay in a folder on your computer. The AI engine only accepts connections from your own computer, and every request needs a secret key created at each launch.</p></details>
-      <details><summary>When does the app use the internet?</summary><p>Only when you click <i>Download</i> for a model (from Hugging Face) or <i>Check for updates</i> (asks GitHub for the newest version number). Settings shows the number of connections the app made.</p></details>
-      <details><summary>Does it work on scanned PDFs?</summary><p>Not yet. It needs PDFs that contain text (you can select the words). Scanned pages are images and are reported as “No text found”.</p></details>
-      <details><summary>How good are the answers?</summary><p>On our test set of 10 questions about a 15-page research paper, the app answered 10 out of 10 correctly, and 9 out of 10 on questions it had never been tuned for. It is a small model: check important facts with the page sources it shows.</p></details>
-      <details><summary>How do I get a new version?</summary><p>In Settings, click <i>Check for updates</i>. If a new version exists, it brings you back here to download it. Your documents and chats are kept.</p></details>
+      <div class="faq reveal">
+        <details><summary>Are my documents uploaded anywhere?</summary><p>No. Documents, questions and answers stay in a folder on your computer. The AI engine only accepts connections from your own computer.</p></details>
+        <details><summary>When does the app use the internet?</summary><p>Only when you click <i>Download</i> for a model (from Hugging Face) or <i>Check for updates</i> (asks GitHub for the newest version number). Settings shows how many connections the app made.</p></details>
+        <details><summary>How good are the answers?</summary><p>On our test set of 10 questions about a 15-page research paper, it answered 10 out of 10 correctly, and 9 out of 10 on questions it was never tuned for. It is a small model, so check important facts in the page sources it shows.</p></details>
+        <details><summary>Does it work on scanned PDFs?</summary><p>Not yet. It needs PDFs that contain text (you can select the words). Scanned pages are images and are reported as “No text found”.</p></details>
+        <details><summary>Will it slow down my computer?</summary><p>While writing an answer it uses your processor for a second or two, then goes quiet. The 4-bit model needs about 1.4 GB of memory while the app is open, or less if you turn off “Load the model at start” in Settings.</p></details>
+        <details><summary>How do I update?</summary><p>In Settings, click <i>Check for updates</i>. If a new version exists, it brings you here. Your documents and chats are kept.</p></details>
+      </div>
     </section>
   </main>
 
-  <footer class="wrap footer">
-    <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo" /></svg><span>SINO Edge</span></div>
-    <p>Built with Tauri, llama.cpp and Qwen2.5. Models hosted on Hugging Face, installers on GitHub.</p>
-    <p><a id="releases-link" href="https://github.com/sidicksino/edge-nlp-assistant/releases">All versions</a></p>
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo" /></svg><span>SINO Edge</span></div>
+      <p>Offline PDF question answering. Built with Tauri, llama.cpp and Qwen2.5.</p>
+      <nav aria-label="Links">
+        <a href="https://github.com/sidicksino/edge-nlp-assistant">Source code</a>
+        <a href="https://huggingface.co/sidicksino/sino-edge-models">Models</a>
+        <a href="https://github.com/sidicksino/edge-nlp-assistant/releases">Releases</a>
+      </nav>
+    </div>
   </footer>
 
   <!-- Logo, defined once -->

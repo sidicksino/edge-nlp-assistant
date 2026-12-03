@@ -12,13 +12,17 @@ import { Models } from "@/screens/Models";
 import { Performance } from "@/screens/Performance";
 import { Settings } from "@/screens/Settings";
 
+// Development only: open a screen from the address, e.g. ?page=performance or ?chat=<id>
+// (used to take the website screenshots). Ignored in the installed app.
+const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null;
+
 const SHORTCUTS: Record<string, Page> = { "1": "home", "2": "workspace", "3": "library", "4": "models", "5": "performance", ",": "settings" };
 
 function Shell() {
   const { resolved } = useTheme();
   const { docs, chats } = useData();
-  const [page, setPage] = useState<Page>("home");
-  const [chatId, setChatId] = useState<string | null>(null);
+  const [page, setPage] = useState<Page>(() => (devParams?.get("page") as Page | null) ?? (devParams?.get("chat") ? "workspace" : "home"));
+  const [chatId, setChatId] = useState<string | null>(() => devParams?.get("chat") ?? null);
   const [docId, setDocId] = useState<string | null>(null);
   const [pending, setPending] = useState<{ id: number; text: string } | null>(null);
 
