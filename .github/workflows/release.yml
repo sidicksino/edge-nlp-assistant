@@ -1,0 +1,94 @@
+# Builds the SINO Edge installers for macOS (Apple Silicon) and Windows (x64).
+#
+#   git tag v0.1.0 && git push origin v0.1.0   -> builds both and publishes a GitHub Release
+#   Actions tab -> "Release" -> Run workflow    -> builds both, installers attached to the run only
+#
+# The landing page (site/) links to the fixed file names below through
+# https://github.com/<owner>/<repo>/releases/latest/download/<file>, so its buttons
+# always download the newest version.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14            # Apple Silicon
+            bundle: dmg
+            built: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            asset: SINO-Edge-macOS-arm64.dmg
+          - os: windows-latest
+            bundle: nsis
+            built: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+            asset: SINO-Edge-Windows-x64-setup.exe
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Same version everywhere
+        run: python3 packaging/check_version.py ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: packaging/requirements-desktop.txt
+
+      # llama.cpp is compiled here. GGML_NATIVE=OFF: do not tune for the build machine's
+      # CPU, or the app could crash on older PCs. AVX2/FMA: every x64 CPU since ~2013.
+      - name: Python packages (compiles llama.cpp, ~10 min the first time)
+        env:
+          CMAKE_ARGS: ${{ runner.os == 'Windows' && '-DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON' || '-DGGML_NATIVE=OFF' }}
+        run: python -m pip install -r packaging/requirements-desktop.txt
+
+      - name: Package the AI engine (PyInstaller) and test it
+        run: python packaging/build_backend.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Build the installer
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run package -- --bundles ${{ matrix.bundle }}
+
+      - name: Give it a fixed name
+        run: |
+          mkdir -p out
+          cp ${{ matrix.built }} "out/${{ matrix.asset }}"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: out/${{ matrix.asset }}
+
+      - name: Publish to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/${{ matrix.asset }}
+          generate_release_notes: true

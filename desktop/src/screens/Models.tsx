@@ -127,9 +127,9 @@ function ModelCard({ m, offline, onDownload, onCancel, onActivate, onDelete }: C
         <div className="mt-4">
           <div className="flex justify-between font-mono text-[11.5px] text-muted-foreground">
             <span>
-              Downloading… {formatBytes(m.download.done)} / {formatBytes(m.download.total)}
+              {m.download.checking ? "Checking the file…" : `Downloading… ${formatBytes(m.download.done)} / ${formatBytes(m.download.total)}`}
             </span>
-            <span>{pct}%</span>
+            <span>{m.download.checking ? "" : `${pct}%`}</span>
           </div>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
             <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />

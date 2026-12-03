@@ -1,0 +1,10 @@
+# Packages inside the installed desktop app's AI engine (no PyTorch, no Streamlit).
+# Used by packaging/build_backend.py and by GitHub Actions (.github/workflows/release.yml).
+llama-cpp-python==0.3.38
+pypdf==7.2.0
+numpy==2.5.5
+psutil==7.2.2
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+pyinstaller==6.22.3

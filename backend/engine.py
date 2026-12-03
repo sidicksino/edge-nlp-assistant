@@ -10,6 +10,7 @@ Only difference from Streamlit: MiniLM runs through llama.cpp (GGUF) instead of
 PyTorch, so the installer stays small. Same vectors (cosine 1.0000, D-23).
 """
 
+import hashlib
 import os
 import shutil
 import threading
@@ -27,7 +28,7 @@ from sino_edge.llm import Generation, load_llm
 from sino_edge.rag import build_prompt
 from sino_edge.retrieval import Retriever
 
-from backend.paths import DEFAULT_LLM, MODELS, model_info
+from backend.paths import DEFAULT_LLM, MODEL_SOURCE, MODELS, model_info
 from backend.store import Store
 
 
@@ -64,12 +65,23 @@ class StoredRetriever(Retriever):
         self.bm25 = BM25([c.text for c in chunks])
 
 
+def _sha256(path: Path, cancel: threading.Event) -> str:
+    """Fingerprint of a file, to check a download is complete and unchanged."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while block := f.read(4 << 20):
+            if cancel.is_set():
+                return ""
+            h.update(block)
+    return h.hexdigest()
+
+
 class Engine:
     def __init__(self, store: Store, data_dir: Path, models_dir: Path, model_source: str | None = None):
         self.store = store
         self.data_dir = data_dir
         self.models_dir = models_dir
-        self.model_source = model_source  # where models are downloaded from (https://... or file://...)
+        self.model_source = model_source or MODEL_SOURCE  # where models are downloaded from (https://... or file://...)
         self.downloads: dict[str, dict] = {}  # model id -> {"done", "total", "error", "cancel"}
         self.docs_dir = data_dir / "documents"
         self.index_dir = data_dir / "index"
@@ -134,15 +146,13 @@ class Engine:
                         "size_bytes": p.stat().st_size if p.exists() else m["size_bytes"],
                         "active": m["id"] == active,
                         "loaded": m["id"] == self._llm_id or (m["kind"] == "embedding" and self._embedder is not None),
-                        "download": {"done": d["done"], "total": d["total"]} if d and not d["error"] else None,
+                        "download": {"done": d["done"], "total": d["total"], "checking": d.get("checking", False)} if d and not d["error"] else None,
                         "download_error": d["error"] if d else None})
         return out
 
     # --- model downloads ----------------------------------------------------
     def start_download(self, model_id: str) -> None:
         info = model_info(model_id)
-        if not self.model_source:
-            raise RuntimeError("Model downloads are not set up yet (Phase 11).")
         if self.model_path(model_id).exists():
             raise ValueError(f"{info['quant']} is already downloaded")
         if model_id in self.downloads and not self.downloads[model_id]["error"]:
@@ -182,6 +192,11 @@ class Engine:
             with open(part, "rb") as f:
                 if f.read(4) != b"GGUF":
                     raise ValueError("The downloaded file is not a GGUF model")
+            state["checking"] = True  # the interface shows "Checking…"
+            if _sha256(part, state["cancel"]) != info["sha256"]:
+                if state["cancel"].is_set():
+                    raise InterruptedError("Download cancelled")
+                raise ValueError("The downloaded file is damaged (checksum mismatch). Please try again.")
             os.replace(part, final)
             del self.downloads[model_id]
             self.warm_up()  # e.g. the first model just arrived: get it ready

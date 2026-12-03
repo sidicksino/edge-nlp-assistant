@@ -231,4 +231,22 @@ with tempfile.TemporaryDirectory() as data_dir:
         check("backend stops when the app closes", False)
 
 site.shutdown()
+
+# --- a damaged download is refused (Phase 10: sha256 check) ----------------------
+sys.path.insert(0, str(ROOT))
+from backend.engine import Engine
+from backend.store import Store
+
+with tempfile.TemporaryDirectory() as tmp:
+    fake = Path(tmp, "source")
+    fake.mkdir()
+    (fake / "qwen2.5-1.5b-instruct-q8_0.gguf").write_bytes(b"GGUF" + bytes(1000))  # looks like GGUF, wrong content
+    eng = Engine(Store(Path(tmp, "sino.db")), Path(tmp), Path(tmp, "models"), fake.as_uri())
+    Path(tmp, "models").mkdir()
+    eng.start_download("q8")
+    while not eng.downloads["q8"]["error"]:
+        time.sleep(0.05)
+    check("damaged download is refused (checksum)", "checksum" in eng.downloads["q8"]["error"]
+          and not any(Path(tmp, "models").iterdir()), eng.downloads["q8"]["error"])
+
 print(f"\nAll {passed} checks passed.")

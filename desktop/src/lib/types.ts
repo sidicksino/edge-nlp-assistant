@@ -47,7 +47,7 @@ export type Model = {
   installed: boolean;
   active: boolean;
   loaded: boolean;
-  download: { done: number; total: number } | null;
+  download: { done: number; total: number; checking?: boolean } | null;
   download_error: string | null;
 };
 
@@ -73,3 +73,5 @@ export type Stats = {
   model_load_s: number | null;
   internet: { attempts: number; last: string[]; blocking: boolean } | null;
 };
+
+export type UpdateInfo = { current: string; latest: string; available: boolean; url: string };

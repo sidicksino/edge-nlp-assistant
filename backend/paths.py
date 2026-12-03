@@ -17,13 +17,24 @@ def default_data_dir() -> Path:
 # The models the app can use. F16 is not offered: same accuracy as 4-bit, 3x the size (D-23).
 MODELS = [
     {"id": "q4", "kind": "llm", "name": "Qwen2.5-1.5B-Instruct", "quant": "Q4_K_M", "bits": "4-bit",
-     "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf", "size_bytes": 986048672},
+     "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf", "size_bytes": 986048672,
+     "sha256": "eff36561b08b75dd008200d72235c70d61d999f615d7654ab43794339ca62e12"},
     {"id": "q8", "kind": "llm", "name": "Qwen2.5-1.5B-Instruct", "quant": "Q8_0", "bits": "8-bit",
-     "file": "qwen2.5-1.5b-instruct-q8_0.gguf", "size_bytes": 1646573216},
+     "file": "qwen2.5-1.5b-instruct-q8_0.gguf", "size_bytes": 1646573216,
+     "sha256": "9dbe507cb01f182a54d7159f99c35454a3e2d634a8d341ca0a2d1b7899df5229"},
     {"id": "emb", "kind": "embedding", "name": "all-MiniLM-L6-v2", "quant": "F32", "bits": "32-bit",
-     "file": "all-minilm-l6-v2-f32.gguf", "size_bytes": 90901408},
+     "file": "all-minilm-l6-v2-f32.gguf", "size_bytes": 90901408,
+     "sha256": "8b4455a0a3638fbaf4078c87fa3e08d3f9266ca8cc99593df6c2f4a5048e345a"},
 ]
 DEFAULT_LLM = "q4"
+
+# Where the installed app downloads the models (Hugging Face, Phase 11). The files are
+# our own GGUF builds; each download is checked against the sha256 above.
+MODEL_SOURCE = "https://huggingface.co/sidicksino/sino-edge-models/resolve/main"
+
+# Landing page and the "Check for updates" button (only called when the user clicks it).
+WEBSITE = "https://sino-edge.vercel.app"
+RELEASES_API = "https://api.github.com/repos/sidicksino/edge-nlp-assistant/releases/latest"
 
 
 def model_info(model_id: str) -> dict:

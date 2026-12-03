@@ -11,6 +11,7 @@ import secrets
 import shutil
 import threading
 import time
+import urllib.request
 import uuid
 
 import psutil
@@ -20,6 +21,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from backend import VERSION
+from backend.paths import RELEASES_API, WEBSITE
 from sino_edge import config
 from backend.engine import Engine
 
@@ -246,5 +248,22 @@ def create_app(engine: Engine, token: str, guard=None) -> FastAPI:
             engine.warm_up()
         return {"preload": engine.preload_enabled()}
 
+    @app.get("/update", dependencies=auth)
+    def check_update():
+        """Only when the user clicks "Check for updates": ask GitHub for the newest version.
+        Nothing about the user is sent. Counted like any internet use (Settings)."""
+        try:
+            req = urllib.request.Request(RELEASES_API, headers={"User-Agent": "SINO-Edge", "Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=10) as res:
+                latest = json.load(res)["tag_name"].lstrip("v")
+        except Exception as e:
+            raise HTTPException(503, f"Could not check for updates: {e}") from e
+        return {"current": VERSION, "latest": latest, "available": _version(latest) > _version(VERSION), "url": WEBSITE}
+
     return app
+
+
+def _version(v: str) -> tuple[int, ...]:
+    """'0.10.2' -> (0, 10, 2), so versions compare as numbers."""
+    return tuple(int(x) for x in v.split("-")[0].split(".") if x.isdigit())
 

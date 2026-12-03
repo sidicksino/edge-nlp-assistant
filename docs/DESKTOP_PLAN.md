@@ -83,8 +83,17 @@ LLM and no user documents in the cloud.
 | 7 | Document library + model manager | ✅ import/delete PDFs, download/cancel/switch/delete models; `test_api.py` 39/39 (2026-12-03). Download host: Phase 11 |
 | 8 | Offline test | ✅ `scripts/test_offline.py` 15/15: full flow with the internet blocked, 10/10 answers, 0 internet attempts, only 127.0.0.1 connections (2026-12-03). Wi-Fi-off run in the window: by Sidick |
 | 9 | Performance monitor + tuning | ✅ live memory + CPU charts, model load, first word, writing speed, search time, recent answers; model loads at start; threads fit the CPU (2026-12-03) |
-| 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | installs and runs on a clean Mac and on Sidick's Windows PC |
-| 11 | Download website + model hosting + updates | download → install → model download → offline use |
+| 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | 🔶 prepared (2026-12-03): PyInstaller recipe + test, app icon, release build of the shell passes, GitHub Actions workflow. Next: build + test the engine after PyInstaller is installed; installs on a clean Mac and on Sidick's Windows PC |
+| 11 | Download website + model hosting + updates | 🔶 prepared (2026-12-03): landing page `site/` (for Vercel), models from Hugging Face with sha256 check, "Check for updates" in Settings. Next: upload models, deploy the site, first release v0.1.0 |
+
+## 4b. Distribution (decided 2026-12-03)
+
+| What | Where |
+|---|---|
+| Landing page | `site/` → **Vercel** (download buttons for Mac and Windows) |
+| Installers | **GitHub Releases**, built by `.github/workflows/release.yml` when a `v*` tag is pushed. Fixed names `SINO-Edge-macOS-arm64.dmg` and `SINO-Edge-Windows-x64-setup.exe`, so the site links to `releases/latest/download/<file>` |
+| Models | **Hugging Face** `sidicksino/sino-edge-models` (`backend/paths.py` `MODEL_SOURCE`); each download checked with sha256 |
+| Updates | Settings → "Check for updates" asks GitHub for the newest version (only when clicked) and links to the site |
 
 ## 5. Known risks
 

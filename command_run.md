@@ -464,3 +464,38 @@ npm run tauri dev
 ```
 
 Turn Wi-Fi off, then: ask a question, open Performance (charts move), open Settings ("Data sent to the internet: None · 0 connections").
+
+---
+
+## Desktop Phases 10–11 (part 1): packaging and distribution prepared (2026-12-03)
+
+**Decision (Sidick):** landing page on **Vercel** with "Download for Mac" / "Download for Windows" buttons that download the installer directly; models on **Hugging Face**. Installers are stored on GitHub Releases (Vercel does not host files this large); the buttons link straight to them.
+
+### What was added
+
+- **Models from Hugging Face, checked:** `backend/paths.py` has `MODEL_SOURCE` (`https://huggingface.co/sidicksino/sino-edge-models/resolve/main`) and the sha256 of each model. After a download the app checks the file ("Checking the file…") and refuses a damaged one.
+- **Update check:** `GET /update` + Settings → "Check for updates" (asks GitHub for the newest version only when clicked; counted in "Data sent to the internet").
+- **Packaged AI engine:** `packaging/sino-backend.spec` (PyInstaller, no PyTorch), `packaging/build_backend.py` (build + test), `packaging/requirements-desktop.txt`.
+- **Installed app starts the packaged engine** from inside the app (`desktop/src-tauri/src/lib.rs`), errors go to `backend.log`. `desktop/src-tauri/tauri.bundle.conf.json` adds the engine to the installer; `npm run package` builds it.
+- **App icon:** made from the SINO Edge logo (`desktop/app-icon.svg` → `npx tauri icon app-icon.svg`), replacing Tauri's default icon.
+- **Windows + Mac builds:** `.github/workflows/release.yml` (GitHub Actions). `packaging/check_version.py` checks the version is the same in 4 files and the tag.
+- **Landing page:** `site/` (HTML + CSS + small script, font bundled, no tracking). Detects Mac or Windows, shows the newest version and installer size, first-launch help for unsigned apps, requirements, FAQ.
+- **Model card:** `packaging/huggingface/README.md` (files, sha256, results, how they were made, licenses).
+
+### Commands run and results (run by Claude)
+
+```bash
+shasum -a 256 models/qwen2.5-1.5b-instruct-q4_k_m.gguf models/qwen2.5-1.5b-instruct-q8_0.gguf models/all-minilm-l6-v2-f32.gguf
+.venv/bin/python scripts/test_api.py                 # ✅ 40/40 (new: damaged download refused)
+.venv/bin/python packaging/check_version.py          # ✅ 0.1.0 everywhere
+cd desktop && npx tauri icon app-icon.svg            # ✅ icons generated (mobile ones removed)
+cd desktop && npx tauri build --bundles app          # ✅ release build of the shell: 4.4 MB app (engine not included yet)
+cd desktop && npm run build                          # ✅
+```
+
+Landing page checked in the browser (desktop and tablet widths): buttons link to the installers, the Mac/Windows help tabs work, no errors (the only 404 is the version lookup: no release exists yet).
+
+### Waiting for
+
+1. PyInstaller in the project venv (Sidick), then Claude builds and tests the packaged engine and the DMG.
+2. Model upload to Hugging Face, Vercel deploy and the first release (Sidick, commands in the hand-over).

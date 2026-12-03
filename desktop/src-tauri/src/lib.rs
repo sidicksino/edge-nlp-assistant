@@ -49,8 +49,8 @@ fn set_status(app: &AppHandle, status: BackendStatus) {
 }
 
 /// Development: run `python -m backend` from the project's .venv.
-/// (The installed app will start a packaged backend instead: Phase 10.)
-fn backend_command() -> Result<Command, String> {
+/// Installed app: run the packaged engine shipped inside the app (packaging/build_backend.py).
+fn backend_command(app: &AppHandle) -> Result<Command, String> {
     if cfg!(debug_assertions) {
         // desktop/src-tauri -> project root
         let root: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -72,17 +72,40 @@ fn backend_command() -> Result<Command, String> {
             .arg(format!("file://{}", models.display()));
         Ok(cmd)
     } else {
-        Err("The packaged AI engine is added in Phase 10.".into())
+        let dir = app.path().resource_dir().map_err(|e| format!("App folder not found: {e}"))?.join("sino-backend");
+        let exe = dir.join(if cfg!(windows) { "sino-backend.exe" } else { "sino-backend" });
+        if !exe.exists() {
+            return Err(format!("AI engine missing at {}. Please reinstall SINO Edge.", exe.display()));
+        }
+        // Models are downloaded from Hugging Face (backend/paths.py MODEL_SOURCE).
+        let mut cmd = Command::new(exe);
+        cmd.current_dir(&dir).args(["--port", "0", "--watch-stdin"]);
+        Ok(cmd)
     }
 }
 
+/// Where the engine's messages go: the terminal in development, a log file once installed
+/// (macOS: ~/Library/Logs/com.sinoedge.desktop/backend.log, Windows: %LOCALAPPDATA%\com.sinoedge.desktop\logs).
+fn backend_stderr(app: &AppHandle) -> Stdio {
+    if cfg!(debug_assertions) {
+        return Stdio::inherit();
+    }
+    app.path()
+        .app_log_dir()
+        .ok()
+        .and_then(|dir| std::fs::create_dir_all(&dir).ok().map(|_| dir.join("backend.log")))
+        .and_then(|path| std::fs::File::create(path).ok())
+        .map(Stdio::from)
+        .unwrap_or_else(Stdio::null)
+}
+
 fn start_backend(app: AppHandle) {
-    let mut cmd = match backend_command() {
+    let mut cmd = match backend_command(&app) {
         Ok(c) => c,
         Err(message) => return set_status(&app, BackendStatus::Error { message }),
     };
-    // stdin: kept open as a "lifeline"; stdout: the ready line; stderr: shown in the terminal.
-    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
+    // stdin: kept open as a "lifeline"; stdout: the ready line; stderr: terminal or log file.
+    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(backend_stderr(&app));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

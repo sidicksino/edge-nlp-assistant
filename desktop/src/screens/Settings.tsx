@@ -4,7 +4,9 @@ import { cn } from "@/lib/utils";
 import { useTheme, type ThemeChoice } from "@/lib/theme";
 import { useData } from "@/lib/data";
 import { api } from "@/lib/backend";
-import type { Stats } from "@/lib/types";
+import type { Stats, UpdateInfo } from "@/lib/types";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { Button } from "@/components/ui/button";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader, Panel, StatusDot } from "@/components/app/common";
@@ -17,10 +19,23 @@ export function Settings() {
   const ready = backend.status === "ready";
   const [preload, setPreload] = useState<boolean | null>(null);
   const [internet, setInternet] = useState<Stats["internet"]>(null);
+  const [version, setVersion] = useState<string | null>(null);
+  const [update, setUpdate] = useState<{ state: "idle" | "checking" | "error"; info?: UpdateInfo; message?: string }>({ state: "idle" });
+
+  const checkUpdate = async () => {
+    setUpdate({ state: "checking" });
+    try {
+      setUpdate({ state: "idle", info: await api<UpdateInfo>("/update") });
+    } catch (e) {
+      setUpdate({ state: "error", message: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  const openSite = (url: string) => openUrl(url).catch(() => window.open(url, "_blank"));
 
   useEffect(() => {
     if (!ready) return;
     api<{ preload: boolean }>("/settings").then((s) => setPreload(s.preload)).catch(() => {});
+    api<{ version: string }>("/health").then((h) => setVersion(h.version)).catch(() => {});
     const read = () => api<Stats>("/stats").then((s) => setInternet(s.internet)).catch(() => {});
     read();
     const id = window.setInterval(read, 3000);
@@ -110,9 +125,21 @@ export function Settings() {
             <StatusDot tone={engine.tone} /> {engine.text}
           </span>
         </Row>
-        <Row label="Version">
-          <span className="font-mono text-[12.5px] text-muted-foreground">0.1.0 · preview</span>
+        <Row label="Version" hint="Checking asks GitHub for the newest version number. Nothing about you or your documents is sent.">
+          <span className="flex items-center gap-3">
+            <span className="font-mono text-[12.5px] text-muted-foreground">{version ?? "—"}</span>
+            {update.info?.available ? (
+              <Button size="sm" onClick={() => openSite(update.info!.url)}>
+                Get version {update.info.latest}
+              </Button>
+            ) : (
+              <Button size="sm" variant="outline" disabled={!ready || update.state === "checking"} onClick={checkUpdate}>
+                {update.state === "checking" ? "Checking…" : update.info ? "Up to date ✓" : "Check for updates"}
+              </Button>
+            )}
+          </span>
         </Row>
+        {update.state === "error" && <p className="-mt-1 px-1 pb-2 text-right text-[12px] text-muted-foreground">{update.message}</p>}
       </Section>
     </div>
   );
