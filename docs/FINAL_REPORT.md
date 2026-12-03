@@ -29,35 +29,36 @@ The model answers questions about a user's PDF with RAG (retrieval-augmented gen
 
 ## 3. Functionality
 
-### 3.1 Course dashboard (`app.py`)
+The course asks for three things: a chat with sources, a model comparison and live stats. We built them twice. First came the Streamlit dashboard (`app.py`). Then the same engine became a desktop app, which is what we present.
 
-- **Sidebar:** choose the model file (F16, Q8_0, Q4_K_M) and see its size and load time. The model is loaded once and kept in memory.
-- **Chat:** upload a PDF (or use the sample). It is read, chunked and embedded once. Ask a question, get the answer, the response time and speed, and a **Sources used** box with the 3 chunks, their page numbers and similarity scores.
-- **Compare models:** four bar charts (file size, memory, writing speed, accuracy) and the full table, read from `results.csv`.
-- **Live stats:** every question's response time and speed, saved and drawn as a chart and a table.
+| Course requirement | Streamlit dashboard (`app.py`) | Desktop app |
+|---|---|---|
+| Upload a document, ask, see the answer and 3 sources with scores | Chat tab | Workspace |
+| Compare size, memory, speed and accuracy of the 3 versions | Compare models tab (4 charts from `results.csv`) | Models screen + benchmark (§5) |
+| Response time and speed of every question | Live stats tab | Performance screen |
 
-![Chat tab: the 4-bit model answers with the sources and their pages](images/dashboard-chat.jpg)
+### 3.1 Workspace: ask with sources
 
-*Figure 1. Chat tab. The 4-bit model answers "8 parallel attention layers, or heads" in 1.68 s. The first source is page 5, the passage that contains "h = 8".*
+![Desktop app answering with sources](../site/assets/screens/workspace-light.webp)
 
-![Compare models tab: size, memory, speed and accuracy of the three versions](images/dashboard-compare.jpg)
+*Figure 1. The Workspace. The 4-bit model answers on the left. On the right are the 3 passages it used, with their page numbers and scores.*
 
-*Figure 2. Compare models tab. The 4-bit file is 3.1× smaller, uses 2.4× less memory and writes 2.2× faster, with the same accuracy as 16-bit.*
+### 3.2 Models and Performance
 
-### 3.2 Desktop app (extra)
+![Models screen](../site/assets/screens/models-light.webp)
 
-We also turned the project into an installable app that anyone can use without Python:
+*Figure 2. Models screen. Download, switch or delete our 4-bit and 8-bit files. Each download is checked against its SHA-256 checksum.*
+
+![Performance screen](../site/assets/screens/performance-light.webp)
+
+*Figure 3. Performance screen. Memory, CPU, time to the first word, writing speed and a table of recent answers, measured live on the user's own computer.*
+
+### 3.3 What else the app does
 
 - **Installers:** macOS (Apple Silicon, 43 MB) and Windows 10/11 (29 MB), built automatically by GitHub Actions for every release (v0.1.0, v0.1.1, v0.1.2).
 - **Files:** PDF, Word (.docx) and text (.txt, .md). Answers cite pages for PDFs and "parts" for the other files.
 - **Answers** stream word by word in Markdown, with clickable links found in the document. Greetings get a friendly reply.
-- **Model manager:** downloads our 4-bit or 8-bit file once from our Hugging Face page, checks its SHA-256 checksum, and can switch or delete models.
-- **Performance screen:** live response time, writing speed and memory on the user's own computer.
 - **Tested:** installed on a Windows PC and answering with no internet.
-
-![Desktop app answering with sources](../site/assets/screens/workspace-light.webp)
-
-*Figure 3. The desktop app. The answer is on the left, the source passages and their page numbers on the right.*
 
 ## 4. Method
 
@@ -109,6 +110,10 @@ Apple M1 Pro laptop, CPU only, 8 threads, the same 10 questions (`results.csv`):
 | Q8_0 (8-bit) | 1.65 GB | 2,041 MB | 2.17 s | 55.9 tok/s | 1.02 s | 1.33 s | 100% | 100% |
 | **Q4_K_M (4-bit)** | **0.99 GB** | **1,350 MB** | 1.38 s | **69.6 tok/s** | 1.53 s | 1.78 s | **100%** | **100%** |
 
+![Benchmark charts: size, memory, writing speed and accuracy](images/benchmark-charts.jpg)
+
+*Figure 4. The three versions compared. Grey is 16-bit, cyan 8-bit, violet our 4-bit.*
+
 **Comment:**
 
 - **Size and memory** fall as expected: the 4-bit model is 3.1× smaller and uses 2.4× less memory than 16-bit.
@@ -123,6 +128,10 @@ Apple M1 Pro laptop, CPU only, 8 threads, the same 10 questions (`results.csv`):
 |---|---|---|---|
 | MiniLM only (guide's method) | 70 / 80 / 60% | 80 / 80 / 80% | 80% |
 | **MiniLM + BM25 (kept)** | **100 / 100 / 100%** | **90 / 90 / 90%** | **95%** |
+
+![Accuracy with meaning-only search vs hybrid search](images/hybrid-search-chart.jpg)
+
+*Figure 5. Accuracy on the 10 test questions with each kind of search.*
 
 - With MiniLM only, the 4-bit model lost one more answer than 16-bit: it gave the English–French BLEU score instead of the English–German one.
 - With better chunks, **all three models give the same answers**, so the 4-bit model loses nothing on these questions.

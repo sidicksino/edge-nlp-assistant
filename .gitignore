@@ -36,3 +36,7 @@ desktop/src-tauri/gen/schemas/
 # Desktop packaging (Phase 10): built files
 /build/
 desktop/src-tauri/backend/
+
+# Presentation build
+presentation/node_modules/
+presentation/*.pdf

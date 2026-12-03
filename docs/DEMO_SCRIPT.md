@@ -16,13 +16,8 @@ This is your safety net if the internet, the projector or the live demo fails. T
 **Before recording**
 - Close other apps so the speed numbers are good.
 - Have a second PDF ready on the Desktop (for example a lecture note) besides `my_document.pdf`.
-- Start the dashboard once online, then stop it.
-- Restart it offline:
-  ```bash
-  cd ~/Desktop/Projects/"SINO Edge" && source .venv/bin/activate
-  HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 streamlit run app.py
-  ```
-- Browser window **not** full screen, so the menu bar with the Wi-Fi icon stays visible.
+- Open the **SINO Edge desktop app** with the 4-bit model already downloaded (Models screen shows it installed).
+- App window **not** full screen, so the menu bar with the Wi-Fi icon stays visible.
 - Record with **Cmd + Shift + 5** → "Record Entire Screen".
 
 **Shots**
@@ -30,14 +25,14 @@ This is your safety net if the internet, the projector or the live demo fails. T
 | # | Time | Do this | Say (or add as a caption) |
 |---|---|---|---|
 | 1 | 0:00 | Click the Wi-Fi icon in the menu bar and turn Wi-Fi **off**. Leave the menu open for 2 seconds. | "Wi-Fi is off. No internet at all." |
-| 2 | 0:10 | Show the sidebar: **Q4_K_M (4-bit), 0.99 GB, CPU only**. | "This is my own 4-bit model, under 1 GB, running on the CPU." |
-| 3 | 0:20 | Chat tab → **Upload** your second PDF. Wait for "N pages → N chunks". | "I upload a PDF. It is read, cut into chunks and indexed on this laptop." |
+| 2 | 0:10 | Sidebar shows **Ready · works offline**; open **Models** to show **Qwen2.5-1.5B Q4_K_M** installed. | "This is my own 4-bit model, under 1 GB, running on the CPU." |
+| 3 | 0:20 | **Documents** → import your second PDF. Wait for **Ready**. | "I upload a PDF. It is read, cut into chunks and indexed on this laptop." |
 | 4 | 0:35 | Ask a question whose answer you know is in that PDF. | |
 | 5 | 0:45 | Show the answer, the **response time**, and open **Sources used** (page and score). | "The answer comes with the exact pages it used, so I can check it." |
 | 6 | 1:05 | Ask something not in the PDF: *"Who won the 2022 World Cup?"* | "When the answer is not in the document, it says so instead of inventing." |
-| 7 | 1:20 | **Compare models** tab: scroll over the four charts. | "3× smaller, 2.4× less memory, 2.2× faster, same accuracy." |
-| 8 | 1:35 | **Live stats** tab: the questions just asked. | "Every answer is measured live." |
-| 9 | 1:45 | *(Optional)* Open the **desktop app**, ask one question. | "The same engine as a real Mac and Windows app, free to download." |
+| 7 | 1:20 | **Performance** screen: memory, first word, writing speed and the recent answers. | "Every answer is measured live on this laptop." |
+| 8 | 1:35 | *(Optional)* Show slide 5 of the deck. | "3× smaller, 2.4× less memory, 2.2× faster, same accuracy." |
+| 9 | 1:45 | *(Optional)* Mention the website. | "Anyone can download it free for Mac and Windows." |
 | 10 | 2:00 | Turn Wi-Fi back on. Stop recording. | |
 
 Save the video to the Desktop and put a copy on a USB stick. Don't push it to GitHub: it's too big, and it isn't code.
@@ -65,7 +60,7 @@ question → top 3 chunks → 4-bit Qwen on the CPU → answer + sources
 > "A small model can't remember a whole document, so first I **search** the PDF for the 3 most useful passages and give only those to the model. I improved the search: the guide uses meaning only (MiniLM). I added keyword search (BM25), and accuracy went from **60% to 100%** for the 4-bit model."
 
 ### 4. Proof: the numbers (2 min)
-Open the **Compare models** tab.
+Show **slide 5** of the deck ([SINO_Edge_Presentation.pptx](../presentation/SINO_Edge_Presentation.pptx)).
 
 | | 16-bit | 8-bit | **4-bit** |
 |---|---:|---:|---:|
@@ -112,7 +107,8 @@ Open the **Compare models** tab.
 
 ## D. Checklist for the day
 
-- [ ] Laptop charged. Dashboard tested offline the morning of the presentation.
+- [ ] Laptop charged. Desktop app tested offline the morning of the presentation.
+- [ ] The deck `presentation/SINO_Edge_Presentation.pptx` open in PowerPoint (speaker notes have what to say).
 - [ ] `my_document.pdf` and a second PDF on the Desktop.
 - [ ] Backup video on the laptop **and** on a USB stick.
 - [ ] Cloud machine running and the link tested. Stop it after the presentation.

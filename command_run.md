@@ -829,3 +829,24 @@ All 21 local image and file links were checked to exist and none of them is git-
   - `docs/images/dashboard-chat.jpg`: Q4_K_M on the sample PDF answered "8 parallel attention layers, or heads" in 1.68 s (first word 1.49 s), with page 5 as the first source;
   - `docs/images/dashboard-compare.jpg`: 3.1× smaller, 2.4× less memory, 2.2× faster, 100% accuracy.
 - `.claude/launch.json` gained a "dashboard" entry. It doesn't start from the preview tool because of macOS folder permissions, so the dashboard was started from the shell.
+
+## PowerPoint presentation
+
+`presentation/build_deck.js` (pptxgenjs) builds `presentation/SINO_Edge_Presentation.pptx`:
+- 12 slides in SINO Edge colors, with speaker notes in the course guide's 8-minute order;
+- native, editable PowerPoint charts from `results.csv` and `experiments.csv`;
+- screenshots of our own desktop app, not Streamlit.
+
+```bash
+cd presentation && npm install && node build_deck.js    # Sidick ran npm install; the build wrote the .pptx
+.venv/bin/python <pptx skill>/scripts/office/validate.py presentation/SINO_Edge_Presentation.pptx   # All validations PASSED
+```
+
+LibreOffice is not installed (the `soffice` link points to a missing app), and PowerPoint can't save a PDF from a script because of macOS sandboxing. So every slide was checked in PowerPoint itself. Fixes after the first look:
+- slide 5: footnote moved clear of the charts;
+- slide 10: plain font for the address tags;
+- slide 11: shorter cards.
+
+Report and demo now use the desktop app instead of the Streamlit dashboard:
+- `docs/FINAL_REPORT.md` figures: Workspace, Models and Performance screens, and the two chart slides (`docs/images/benchmark-charts.jpg`, `docs/images/hybrid-search-chart.jpg`). The Streamlit screenshots were removed.
+- `docs/DEMO_SCRIPT.md`: the backup video is recorded in the desktop app, and the numbers are shown on slide 5.

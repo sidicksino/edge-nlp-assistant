@@ -220,6 +220,7 @@ Every script runs on its own. Each one prints PASS or FAIL for every check.
 | Doc | Contents |
 |---|---|
 | [**Final report**](docs/FINAL_REPORT.md) | Purpose, method, results, limits and future work |
+| [Presentation (PowerPoint)](presentation/SINO_Edge_Presentation.pptx) | The 12-slide deck with speaker notes; rebuild with `cd presentation && npm install && node build_deck.js` |
 | [Demo script](docs/DEMO_SCRIPT.md) | Backup video shots, the 8-minute presentation, teacher questions |
 | [Project overview](docs/PROJECT_OVERVIEW.md) | Goals, requirements and deliverables |
 | [Architecture](docs/ARCHITECTURE.md) | Components, data flow, offline vs cloud |
