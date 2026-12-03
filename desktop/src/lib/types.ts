@@ -60,3 +60,16 @@ export type AskEvent =
   | { type: "token"; text: string }
   | { type: "done"; text: string; metrics: Metrics; message_id: string }
   | { type: "error"; message: string };
+
+export type Stats = {
+  memory_mb: number;
+  cpu_percent: number;
+  system_memory_mb: number;
+  system_memory_used_percent: number;
+  threads: number;
+  cpu_cores: number;
+  active_model: string;
+  model_loaded: boolean;
+  model_load_s: number | null;
+  internet: { attempts: number; last: string[]; blocking: boolean } | null;
+};

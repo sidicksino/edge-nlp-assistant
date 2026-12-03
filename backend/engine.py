@@ -84,6 +84,29 @@ class Engine:
         self.llm_lock = threading.Lock()  # llama.cpp handles one answer at a time
         self._retrievers: dict[str, StoredRetriever] = {}
 
+    # --- warm-up (Phase 9) -----------------------------------------------------
+    def preload_enabled(self) -> bool:
+        return self.store.get_setting("preload", "1") == "1"
+
+    def warm_up(self) -> None:
+        """Load the search model and the active language model in the background,
+        so the first question does not wait ~1.5 s for loading. Skipped if turned off
+        in Settings or if the models are not downloaded yet."""
+        if not self.preload_enabled():
+            return
+
+        def load():
+            try:
+                if self.model_path("emb").exists():
+                    self.embedder()
+                if self.model_path(self.active_llm_id()).exists():
+                    with self.llm_lock:  # a question asked meanwhile simply waits for it
+                        self._get_llm()
+            except Exception:
+                pass  # the question itself will report the problem
+
+        threading.Thread(target=load, daemon=True).start()
+
     # --- models ------------------------------------------------------------
     def model_path(self, model_id: str) -> Path:
         return self.models_dir / model_info(model_id)["file"]
@@ -99,6 +122,7 @@ class Engine:
         self.store.set_setting("active_llm", model_id)
         with self.llm_lock:  # waits for a running answer, then frees the old model
             self._llm, self._llm_id = None, None
+        self.warm_up()
 
     def models(self) -> list[dict]:
         active = self.active_llm_id()
@@ -160,6 +184,7 @@ class Engine:
                     raise ValueError("The downloaded file is not a GGUF model")
             os.replace(part, final)
             del self.downloads[model_id]
+            self.warm_up()  # e.g. the first model just arrived: get it ready
         except Exception as e:
             part.unlink(missing_ok=True)
             if isinstance(e, InterruptedError):

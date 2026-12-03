@@ -412,3 +412,55 @@ npm run tauri dev
 
 First time: open **Models** and click Download for the search model and the 4-bit model (instant), then import a PDF in **Documents**.
 
+---
+
+## Desktop Phases 8–9: offline test, live performance monitor, tuning (2026-12-03)
+
+### What changed
+
+- **`backend/netguard.py` (new):** watches every name lookup and connection the backend tries (Python audit hooks). Anything that is not this computer is counted; with `--block-internet` it is refused before a byte leaves the computer. Shown in Settings as "Data sent to the internet".
+- **`backend/api.py`:** `GET /stats` (memory, CPU, threads, model loaded, model load time, internet count), `GET /answers` (timings of recent answers), `GET/PUT /settings` (load the model at start).
+- **Tuning (`backend/__main__.py`, `backend/engine.py`):**
+  - the model and MiniLM load in the background when the app opens, so the first question does not wait (first question: model load 0 s instead of ~2 s). Can be turned off in Settings to save ~1.4 GB of memory.
+  - CPU threads = physical cores, at most 8 (this Mac: 8 of 10 cores).
+- **Performance screen:** real data only, from the AI engine every second: memory and CPU charts (last 60 s), model load, average first word, writing speed, search time, a table of the last 10 answers.
+- **Settings:** "Load the model at start" switch; the internet counter is real.
+- Sample data removed (`desktop/src/data/sample.ts` deleted).
+
+### Offline test (run by Claude)
+
+```bash
+.venv/bin/python scripts/test_offline.py
+```
+
+**Result:** ✅ All 15 checks passed.
+- Full flow with the internet **blocked**: get models, import + index the PDF (15 pages, 99 passages), **10/10** benchmark questions correct (first word 1.19–2.20 s), reopen the chat, delete.
+- **0 internet attempts**; watched from outside the process (covers llama.cpp's C++ code too): only connections to 127.0.0.1.
+- Control: a download from huggingface.co is blocked at the name lookup and counted, so the counter really works.
+- The built interface loads nothing from the internet (14 files, 10 bundled fonts). Web addresses that only appear as text inside libraries (react.dev, base-ui.com…) are never requested.
+
+### Interface tested in the browser (run by Claude)
+
+Backend started with `--block-internet`, two questions asked:
+- Performance: memory 1.57–1.65 GB, CPU 0% at rest, **~95% while writing an answer**, model load 1.30 s, first word 1.16 s, 64.9 tok/s, search 34 ms; recent answers table filled.
+- Settings: "Load the model at start" off/on saved (`{"preload":false}` → `{"preload":true}`); "Data sent to the internet: None · 0 connections".
+- Network log of the page: **every request went to localhost / 127.0.0.1**. No console errors.
+
+### Other checks (run by Claude)
+
+```bash
+.venv/bin/python scripts/test_api.py
+cd desktop && npm run build
+cd desktop/src-tauri && cargo build --offline
+```
+
+**Result:** ✅ 39/39 API checks; interface build and Rust build pass.
+
+### Your test: the real window with Wi-Fi off
+
+```bash
+cd desktop
+npm run tauri dev
+```
+
+Turn Wi-Fi off, then: ask a question, open Performance (charts move), open Settings ("Data sent to the internet: None · 0 connections").

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowRight, BookOpenText, Calculator, FileText, Lightbulb, ListChecks, Upload, WifiOff, Zap, MemoryStick, Timer } from "lucide-react";
-import { user } from "@/data/sample";
+import { USER_NAME } from "@/lib/prefs";
 import { useData } from "@/lib/data";
 import { BENCHMARK, formatBytes, timeAgo } from "@/lib/format";
 import { Composer } from "@/components/app/Composer";
@@ -43,7 +43,7 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
       <div className="relative mx-auto max-w-[880px] px-10 pt-16 pb-12">
         <BrandMark className="size-9" />
         <h1 className="mt-5 font-serif text-[44px] leading-[1.1] tracking-[-0.015em]">
-          {greeting()}, {user.name}.
+          {greeting()}, {USER_NAME}.
           <br />
           <span className="text-muted-foreground">What should we read today?</span>
         </h1>

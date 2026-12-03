@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme, type ThemeChoice } from "@/lib/theme";
 import { useData } from "@/lib/data";
+import { api } from "@/lib/backend";
+import type { Stats } from "@/lib/types";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader, Panel, StatusDot } from "@/components/app/common";
@@ -12,6 +14,23 @@ export function Settings() {
   const { models, activeModel, setActiveModel, storage, backend, aiReady } = useData();
   const prefs = usePrefs();
   const llms = models.filter((m) => m.kind === "llm");
+  const ready = backend.status === "ready";
+  const [preload, setPreload] = useState<boolean | null>(null);
+  const [internet, setInternet] = useState<Stats["internet"]>(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    api<{ preload: boolean }>("/settings").then((s) => setPreload(s.preload)).catch(() => {});
+    const read = () => api<Stats>("/stats").then((s) => setInternet(s.internet)).catch(() => {});
+    read();
+    const id = window.setInterval(read, 3000);
+    return () => window.clearInterval(id);
+  }, [ready]);
+
+  const changePreload = (v: boolean) => {
+    setPreload(v);
+    api("/settings", { method: "PUT", body: JSON.stringify({ preload: v }), headers: { "Content-Type": "application/json" } }).catch(() => setPreload(!v));
+  };
   const engine =
     backend.status === "ready"
       ? aiReady
@@ -55,6 +74,9 @@ export function Settings() {
         <Row label="Search method" hint="Meaning (MiniLM) + exact words (BM25) — 100% on our test set">
           <span className="font-mono text-[12.5px] text-muted-foreground">Hybrid</span>
         </Row>
+        <Row label="Load the model at start" hint="Faster first answer. Uses about 1.4 GB of memory while the app is open">
+          <Switch checked={preload ?? true} disabled={preload === null} onCheckedChange={changePreload} />
+        </Row>
         <Row label="Creativity (temperature)" hint="Low keeps answers close to the document">
           <span className="font-mono text-[12.5px] text-muted-foreground">0.1</span>
         </Row>
@@ -65,7 +87,15 @@ export function Settings() {
           <Switch checked={prefs.offline} onCheckedChange={(v) => setPrefs({ offline: v })} />
         </Row>
         <Row label="Data sent to the internet" hint="Documents, questions and answers never leave this computer">
-          <span className="text-[12.5px] font-medium text-good">None</span>
+          {internet == null ? (
+            <span className="text-[12.5px] text-muted-foreground">—</span>
+          ) : internet.attempts === 0 ? (
+            <span className="text-[12.5px] font-medium text-good">None · 0 connections</span>
+          ) : (
+            <span className="text-[12.5px] font-medium" title={internet.last.join("\n")}>
+              {internet.attempts} connection{internet.attempts > 1 ? "s" : ""} (model downloads)
+            </span>
+          )}
         </Row>
       </Section>
 

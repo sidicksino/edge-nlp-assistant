@@ -17,6 +17,8 @@ from pathlib import Path
 
 import uvicorn
 
+from backend.netguard import NetGuard
+
 from backend.api import create_app
 from backend.engine import Engine
 from backend.paths import default_data_dir
@@ -31,9 +33,18 @@ def main() -> None:
     parser.add_argument("--model-source", default=None,
                         help="where models are downloaded from: https://... or file:///folder")
     parser.add_argument("--token", default=os.environ.get("SINO_TOKEN") or secrets.token_urlsafe(32))
+    parser.add_argument("--block-internet", action="store_true",
+                        help="refuse every connection that leaves this computer (offline test)")
     parser.add_argument("--watch-stdin", action="store_true",
                         help="exit when stdin closes (the app closed or crashed)")
     args = parser.parse_args()
+    guard = NetGuard(block=args.block_internet).install()  # first, before anything can connect
+
+    # Tuning (Phase 9): our benchmark used 8 threads on the M1 Pro's 8 performance cores.
+    # On a computer with fewer cores, more threads than cores only slows llama.cpp down.
+    import psutil
+    from sino_edge import config
+    config.N_THREADS = max(1, min(config.N_THREADS, psutil.cpu_count(logical=False) or 4))
 
     data_dir: Path = args.data_dir
     models_dir: Path = args.models_dir or data_dir / "models"
@@ -41,7 +52,8 @@ def main() -> None:
     models_dir.mkdir(parents=True, exist_ok=True)
 
     engine = Engine(Store(data_dir / "sino.db"), data_dir, models_dir, args.model_source)
-    app = create_app(engine, args.token)
+    app = create_app(engine, args.token, guard)
+    engine.warm_up()  # load the models in the background: the first question is answered faster
 
     # Bind the socket ourselves: port 0 lets the OS pick a free port, so no conflicts.
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)

@@ -81,8 +81,8 @@ LLM and no user documents in the cloud.
 | 5 | Backend starts/stops with the app | ✅ starts with `tauri dev`; gone 1 s after even a forced kill (2026-12-03). Packaged backend: Phase 10 |
 | 6 | Screens connected to real AI | ✅ streamed answers + sources + timings, saved chats, Stop (2026-12-03) |
 | 7 | Document library + model manager | ✅ import/delete PDFs, download/cancel/switch/delete models; `test_api.py` 39/39 (2026-12-03). Download host: Phase 11 |
-| 8 | Offline test | full flow with Wi-Fi off |
-| 9 | Performance monitor + tuning | RAM, CPU, first token, tokens/s, search time shown live |
+| 8 | Offline test | ✅ `scripts/test_offline.py` 15/15: full flow with the internet blocked, 10/10 answers, 0 internet attempts, only 127.0.0.1 connections (2026-12-03). Wi-Fi-off run in the window: by Sidick |
+| 9 | Performance monitor + tuning | ✅ live memory + CPU charts, model load, first word, writing speed, search time, recent answers; model loads at start; threads fit the CPU (2026-12-03) |
 | 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | installs and runs on a clean Mac and on Sidick's Windows PC |
 | 11 | Download website + model hosting + updates | download → install → model download → offline use |
 

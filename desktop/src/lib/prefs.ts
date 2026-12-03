@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 
+/** Name shown in the greeting and the sidebar. */
+export const USER_NAME = "Sidick";
+
 /** Small settings kept on this computer (localStorage), shared between screens. */
 export type Prefs = {
   passages: number; // chunks given to the model per answer (TOP_K)

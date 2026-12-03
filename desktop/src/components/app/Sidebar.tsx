@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Activity, Boxes, FileText, House, MessageSquareText, Plus, Search, Settings, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { user } from "@/data/sample";
+import { USER_NAME } from "@/lib/prefs";
 import { useData } from "@/lib/data";
 import { timeAgo } from "@/lib/format";
 import { BrandMark, StatusDot, type Page } from "./common";
@@ -130,9 +130,9 @@ export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Pro
         <div className="flex items-center gap-1">
           <div className="flex min-w-0 flex-1 items-center gap-2 px-1">
             <div className="brand-gradient grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-black/80">
-              {user.name[0]}
+              {USER_NAME[0]}
             </div>
-            <span className="truncate text-[13px] text-foreground">{user.name}</span>
+            <span className="truncate text-[13px] text-foreground">{USER_NAME}</span>
           </div>
           <button
             onClick={() => onNavigate("settings")}

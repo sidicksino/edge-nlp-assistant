@@ -38,7 +38,11 @@ class ActiveModel(BaseModel):
     id: str
 
 
-def create_app(engine: Engine, token: str) -> FastAPI:
+class SettingsBody(BaseModel):
+    preload: bool
+
+
+def create_app(engine: Engine, token: str, guard=None) -> FastAPI:
     app = FastAPI(title="SINO Edge backend", version=VERSION, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"])
     process = psutil.Process()
@@ -216,14 +220,31 @@ def create_app(engine: Engine, token: str) -> FastAPI:
     # --- live stats for the Performance screen -----------------------------
     @app.get("/stats", dependencies=auth)
     def stats():
+        mem = psutil.virtual_memory()
         return {
             "memory_mb": round(process.memory_info().rss / 1e6),
             "cpu_percent": round(process.cpu_percent(None) / psutil.cpu_count(), 1),  # share of the whole CPU
+            "system_memory_mb": round(mem.total / 1e6),
+            "system_memory_used_percent": mem.percent,
             "threads": config.N_THREADS,
+            "cpu_cores": psutil.cpu_count(logical=False),
             "active_model": engine.active_llm_id(),
             "model_loaded": engine._llm is not None,
-            "model_load_s": engine.llm_load_seconds,
+            "model_load_s": round(engine.llm_load_seconds, 2) if engine.llm_load_seconds else None,
+            "internet": guard.summary() if guard else None,
         }
+
+    # --- settings kept by the backend ----------------------------------------
+    @app.get("/settings", dependencies=auth)
+    def get_settings():
+        return {"preload": engine.preload_enabled()}
+
+    @app.put("/settings", dependencies=auth)
+    def put_settings(body: SettingsBody):
+        engine.store.set_setting("preload", "1" if body.preload else "0")
+        if body.preload:
+            engine.warm_up()
+        return {"preload": engine.preload_enabled()}
 
     return app
 
