@@ -219,6 +219,8 @@ Every script runs on its own. Each one prints PASS or FAIL for every check.
 
 | Doc | Contents |
 |---|---|
+| [**Final report**](docs/FINAL_REPORT.md) | Purpose, method, results, limits and future work |
+| [Demo script](docs/DEMO_SCRIPT.md) | Backup video shots, the 8-minute presentation, teacher questions |
 | [Project overview](docs/PROJECT_OVERVIEW.md) | Goals, requirements and deliverables |
 | [Architecture](docs/ARCHITECTURE.md) | Components, data flow, offline vs cloud |
 | [Desktop plan](docs/DESKTOP_PLAN.md) | How the desktop app was built, phase by phase |

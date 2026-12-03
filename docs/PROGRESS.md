@@ -1,15 +1,23 @@
 # SINO Edge — Progress
 
 > **Rule:** an item is marked done only with evidence (a file, a command output, or a screenshot).
-> **Last verified:** 2026-12-02, by inspecting the folder and running read-only commands. **Deadline:** 2026-12-10 (8 days left).
+> **Last updated:** 2026-12-03. **Deadline:** 2026-12-10.
 
 ## 1. Current status
 
-**Phase: Documentation and foundation.** No code, environment or models exist yet.
+**Steps 1–19 are done. Left: the cloud deployment (Steps 20–22) and the presentation practice.**
+
+- Model quantized by us: F16 3.09 GB → Q8_0 1.65 GB → Q4_K_M 0.99 GB (llama.cpp).
+- Course dashboard (`app.py`, Streamlit, 3 tabs) works on the laptop and offline.
+- `results.csv` has the 3 rows; with hybrid search all three models score 10/10 (§2c).
+- Beyond the course: a desktop app for macOS and Windows (Tauri + local FastAPI engine). It was released as v0.1.0, v0.1.1 and v0.1.2 on GitHub Releases, with a website at https://sino-edge.vercel.app. Phases are in [DESKTOP_PLAN.md](DESKTOP_PLAN.md).
+- The final report is written ([FINAL_REPORT.md](FINAL_REPORT.md)), and so is the demo script ([DEMO_SCRIPT.md](DEMO_SCRIPT.md)). The cloud section of the report waits for Step 22.
+
+§2 below is the original check from 2026-12-02, kept as a record.
 
 ## 2. Verified facts
 
-### Project folder (inspected 2026-12-02)
+### Project folder at the start (inspected 2026-12-02)
 
 Before this documentation, the folder contained only:
 
@@ -135,13 +143,28 @@ New `results.csv` (hybrid search, same 10 questions):
 | 16 | Benchmark the 3 versions | ✅ `results.csv` has 3 rows (see §2b). Size 3.09 → 1.65 → 0.99 GB; LLM memory 2,916 → 2,039 → 1,353 MB; writing speed 30.6 → 51.9 → 70.3 tokens/s; accuracy 70% / 80% / 60% |
 | 17 | Streamlit dashboard (3 tabs) | ✅ `app.py` tested in a browser. **Chat**: sample PDF → 15 pages, 99 chunks; Q4_K_M answered "8 heads" and "d_model 512" correctly, Q8_0 refused the World Cup question; an uploaded 1-page test PDF was answered correctly; switching document clears the old answer. **Compare models**: 4 charts + table from `results.csv` (3.1× smaller, 2.2× less memory, 2.3× faster writing for Q4_K_M). **Live stats**: each question saved (time, model, speed) to `live_stats.csv` and charted. No errors in the server log |
 | 18 | Offline test and backup video | ✅ Claude's check: full Q&A with all internet blocked → 0 connection attempts, correct answers; offline dashboard requests all stayed on localhost. User's run with Wi-Fi off (2026-12-02): sample PDF → "The Transformer uses 8 parallel attention layers, or heads" (correct), 1.46 s, first word 1.28 s, 8.2 tokens/s. Video: `Screen Recording 2026-12-02 at 23.26.19.mov` (25 s, kept local). ⚠️ The browser was full screen, so the video does not show the Wi-Fi icon; for the presentation, a version that shows Wi-Fi off and an uploaded PDF would be stronger |
-| 19 | Put the work on GitHub | 🟡 Repo created and README pushed; code not yet |
-| 20 | Create the cloud machine | ⬜ (provider undecided) |
+| 19 | Put the work on GitHub | ✅ Code, `requirements.txt` and `results.csv` on `github.com/sidicksino/edge-nlp-assistant` (models not uploaded). README with screenshots, method, benchmark and run steps (2026-12-03) |
+| 20 | Create the cloud machine | ⬜ provider (AWS or Azure) not chosen yet |
 | 21 | Open port 8501 | ⬜ |
 | 22 | Install and start on the cloud | ⬜ |
 
-Other deliverables: report ⬜ · presentation practice ⬜
+Other deliverables:
+- Report: ✅ written ([FINAL_REPORT.md](FINAL_REPORT.md)); the cloud section is left to fill after Step 22.
+- Demo: script ready ([DEMO_SCRIPT.md](DEMO_SCRIPT.md)). The new backup video (Wi-Fi icon visible, a PDF uploaded) is still to record.
+- Presentation practice: ⬜
+
+### Desktop app (extra, beyond the course)
+
+| Item | Evidence |
+|------|----------|
+| macOS DMG (43 MB) and Windows installer (29 MB), built by GitHub Actions | Releases v0.1.0, v0.1.1, v0.1.2 |
+| Installed and answering offline on Sidick's Windows PC | Sidick's test, 2026-12-03 |
+| PDF, Word (.docx) and text (.txt, .md) import, answers with sources, links and greetings | `test_api.py` 44/44, `test_documents.py` 21/21, `test_answers.py` 24/24 |
+| Download website | https://sino-edge.vercel.app |
 
 ## 5. Next action
 
-Phase F: Step 19 (GitHub README and files) and Step 20 (cloud machine; provider still undecided, Q-01). See [ROADMAP.md](ROADMAP.md) and [SETUP.md](SETUP.md).
+1. Choose AWS or Azure, then do Steps 20–22 (Q4_K_M only, 4 GB RAM or more). See [SETUP.md](SETUP.md) Part 2.
+2. Put the public link and the screenshots in [FINAL_REPORT.md](FINAL_REPORT.md) §6.
+3. Record the backup video and practice the presentation with [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+4. Stop or delete the cloud machine after the presentation.

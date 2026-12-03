@@ -1,7 +1,7 @@
 # SINO Edge — Setup
 
-> **Status:** nothing below has been run yet (see [PROGRESS.md](PROGRESS.md)). The commands are the plan for PDF Steps 1–9, 17, 18 and 22. Verify each "Done when" check before continuing.
-> Target machine: macOS (Apple M1 Pro, 32 GB RAM). Project root: `~/Desktop/Projects/SINO Edge`.
+> **Status:** Part 1 (Steps 1–18) was run and verified on 2026-12-02/03. The results are in [PROGRESS.md](PROGRESS.md) and the commands with their outputs are in [command_run.md](../command_run.md). Part 2 (cloud) has not been run yet. Part 3 covers the desktop app.
+> Machine used: macOS, Apple M1 Pro, 32 GB RAM. Project root: `~/Desktop/Projects/SINO Edge`.
 
 The folder name contains a **space**, so always quote it: `"SINO Edge"`.
 
@@ -31,7 +31,7 @@ Git is already set up (remote `sidicksino/edge-nlp-assistant`, branch `main`). T
 
 ```bash
 pip install --upgrade pip
-pip install -r requirements.txt   # the 8 PDF packages; versions get pinned after install
+pip install -r requirements.txt   # pinned versions verified on 2026-12-02 (plus FastAPI for the desktop engine)
 ```
 
 ### Step 4 — Original model (~3 GB)
@@ -137,22 +137,45 @@ Then turn Wi-Fi off, upload a PDF, ask a question, and record the screen (Cmd+Sh
 
 ## Part 2 — Cloud deployment (online, not offline)
 
-Provider is still undecided (Q-01). Requirements: Ubuntu, ≥ 4 GB RAM, inbound TCP **8501**, **Q4_K_M only**.
+Provider: AWS or Azure, not chosen yet. Requirements: Ubuntu, ≥ 4 GB RAM, inbound TCP **8501**, **Q4_K_M only**.
 
 ```bash
 # from the Mac
 ssh -i KEY.pem ubuntu@PUBLIC_IP
 # on the VM
 sudo apt update && sudo apt install -y python3 python3-venv python3-pip git build-essential cmake tmux
-git clone https://github.com/<your-username>/edge-nlp-assistant.git && cd edge-nlp-assistant
-python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-mkdir -p models
-# from the Mac (separate terminal)
-scp -i KEY.pem ~/Desktop/Projects/"SINO Edge"/models/qwen2.5-1.5b-instruct-q4_k_m.gguf ubuntu@PUBLIC_IP:~/edge-nlp-assistant/models/
+git clone https://github.com/sidicksino/edge-nlp-assistant.git && cd edge-nlp-assistant
+python3 -m venv .venv && source .venv/bin/activate
+# CPU-only PyTorch (the default Linux wheel pulls in GPU libraries of several GB)
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+# our own 4-bit model, from our Hugging Face page (no scp needed)
+mkdir -p models && curl -L -o models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  https://huggingface.co/sidicksino/sino-edge-models/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
+# you also need a test PDF on the VM, or upload one in the Chat tab
 # on the VM, inside tmux
 streamlit run app.py --server.address 0.0.0.0 --server.port 8501
 ```
 
 Open `http://PUBLIC_IP:8501`, take screenshots, then **stop or delete the VM** after the demo.
 
-> A `pip freeze` made on macOS may contain Mac-only pins. Decide at Step 19 whether `requirements.txt` holds the short list of 8 packages (portable) or full pins.
+If `pip` fails on a pin that has no Linux build, install that one package without its version and write the change in `command_run.md`.
+
+## Part 3 — Desktop app (extra)
+
+You need Node.js 20+, Rust (`rustup`) and the app venv from Part 1.
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge"/desktop
+npm install
+npm run tauri dev               # app window + local engine, live reload
+```
+
+Build the engine and a local installer:
+
+```bash
+cd ~/Desktop/Projects/"SINO Edge"
+.venv/bin/python packaging/build_backend.py
+cd desktop && npm run tauri build
+```
+
+Releases: push a tag such as `v0.1.2`. GitHub Actions (`.github/workflows/release.yml`) then builds the macOS DMG and the Windows installer and attaches them to the release. Phases and decisions are in [DESKTOP_PLAN.md](DESKTOP_PLAN.md).

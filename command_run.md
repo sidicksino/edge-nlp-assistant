@@ -815,3 +815,17 @@ The old README still said "no code or models have been built yet". It now shows 
 - the project tree, the test table, the docs and the licenses.
 
 All 21 local image and file links were checked to exist and none of them is git-ignored.
+
+## Docs brought up to date, final report and demo script
+
+- `docs/PROGRESS.md` now gives the real status: Steps 1–19 done, Steps 20–22 (cloud) left, plus a table for the desktop app. The 2026-12-02 check is kept as a record.
+- `docs/SETUP.md`:
+  - Part 1 is marked as run and verified.
+  - Part 2 (cloud) now installs CPU-only PyTorch and downloads our 4-bit model from Hugging Face. The link was checked: HTTP 200, 986,048,672 bytes, the same as the local file.
+  - New Part 3 covers the desktop app.
+- `docs/FINAL_REPORT.md` (new) follows the guide's sections: purpose, functionality, method, results, deployment, limits and future work. Its cloud section waits for Step 22.
+- `docs/DEMO_SCRIPT.md` (new) has the backup video shot list (Wi-Fi off and visible, a PDF uploaded), the 8-minute talk with lines to say, teacher questions and a checklist for the day.
+- Screenshots for the report were taken from the real dashboard:
+  - `docs/images/dashboard-chat.jpg`: Q4_K_M on the sample PDF answered "8 parallel attention layers, or heads" in 1.68 s (first word 1.49 s), with page 5 as the first source;
+  - `docs/images/dashboard-compare.jpg`: 3.1× smaller, 2.4× less memory, 2.2× faster, 100% accuracy.
+- `.claude/launch.json` gained a "dashboard" entry. It doesn't start from the preview tool because of macOS folder permissions, so the dashboard was started from the shell.
