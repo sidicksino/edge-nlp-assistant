@@ -3,8 +3,10 @@
 Reuses the course code unchanged:
   sino_edge.document  -> read the PDF, 500/100 chunks
   sino_edge.retrieval -> hybrid search (MiniLM + BM25)
-  sino_edge.rag       -> the same prompt as the benchmark
   sino_edge.llm       -> load Qwen GGUF on the CPU
+
+The answer prompt is the app's own (backend/prompt.py): friendlier, formatted, and
+it passes on the PDF's clickable links. The benchmark keeps sino_edge.rag's prompt.
 
 Only difference from Streamlit: MiniLM runs through llama.cpp (GGUF) instead of
 PyTorch, so the installer stays small. Same vectors (cosine 1.0000, D-23).
@@ -25,10 +27,11 @@ from llama_cpp import LLAMA_POOLING_TYPE_MEAN, Llama
 from sino_edge import config
 from sino_edge.document import Chunk, chunk_pages, read_pdf
 from sino_edge.llm import Generation, load_llm
-from sino_edge.rag import build_prompt
 from sino_edge.retrieval import Retriever
 
+from backend.links import Link, links_for, read_links
 from backend.paths import DEFAULT_LLM, MODEL_SOURCE, MODELS, model_info
+from backend.prompt import APP_MAX_TOKENS, build_messages, is_small_talk, small_talk_messages, tidy_answer
 from backend.store import Store
 
 
@@ -95,6 +98,7 @@ class Engine:
         self.llm_load_seconds: float | None = None
         self.llm_lock = threading.Lock()  # llama.cpp handles one answer at a time
         self._retrievers: dict[str, StoredRetriever] = {}
+        self._links: dict[str, dict[int, list[Link]]] = {}  # doc id -> clickable links by page
 
     # --- warm-up (Phase 9) -----------------------------------------------------
     def preload_enabled(self) -> bool:
@@ -291,6 +295,7 @@ class Engine:
     def delete_document(self, doc_id: str) -> int:
         chats = self.store.delete_document(doc_id)
         self._retrievers.pop(doc_id, None)
+        self._links.pop(doc_id, None)
         for p in (self.pdf_path(doc_id), self.npy_path(doc_id)):
             p.unlink(missing_ok=True)
         return chats
@@ -307,19 +312,37 @@ class Engine:
             self._retrievers[doc_id] = StoredRetriever(self.embedder(), chunks, matrix)
         return self._retrievers[doc_id]
 
+    def links(self, doc_id: str) -> dict[int, list[Link]]:
+        """Clickable links of a document, read from its saved PDF the first time
+        (so documents imported before this feature get them too)."""
+        if doc_id not in self._links:
+            try:
+                self._links[doc_id] = read_links(str(self.pdf_path(doc_id)))
+            except Exception:  # a damaged link layer must not stop the answer
+                self._links[doc_id] = {}
+        return self._links[doc_id]
+
     # --- questions ---------------------------------------------------------
     def ask(self, doc_id: str, question: str, k: int = config.TOP_K):
         """Yield events: sources -> token, token, ... -> done (or error)."""
         try:
             retriever = self.retriever(doc_id)
-            t = time.perf_counter()
-            sources = retriever.search(question, k)
-            search_ms = (time.perf_counter() - t) * 1000
-            yield {"type": "sources", "search_ms": round(search_ms, 1),
-                   "sources": [{"chunk": c.id, "page": c.page, "text": c.text, "score": round(s, 4)}
-                               for c, s in sources]}
-
-            prompt = build_prompt(question, sources)
+            doc = self.store.get_document(doc_id)
+            doc_name = doc["name"] if doc else "your document"
+            if is_small_talk(question):
+                # "Hello, how are you?": a friendly reply, no search in the PDF.
+                search_ms = 0.0
+                yield {"type": "sources", "search_ms": 0, "sources": []}
+                messages = small_talk_messages(question, doc_name)
+            else:
+                t = time.perf_counter()
+                sources = retriever.search(question, k)
+                search_ms = (time.perf_counter() - t) * 1000
+                yield {"type": "sources", "search_ms": round(search_ms, 1),
+                       "sources": [{"chunk": c.id, "page": c.page, "text": c.text, "score": round(s, 4)}
+                                   for c, s in sources]}
+                links = links_for([c.text for c, _ in sources], {c.page for c, _ in sources}, self.links(doc_id))
+                messages = build_messages(question, doc_name, sources, links)
             with self.llm_lock:
                 load_start = time.perf_counter()
                 llm = self._get_llm()
@@ -331,8 +354,8 @@ class Engine:
                 first_token_at = None
                 parts = []
                 for event in llm.create_chat_completion(
-                    messages=[{"role": "user", "content": prompt}],
-                    temperature=config.TEMPERATURE, max_tokens=config.MAX_TOKENS, stream=True,
+                    messages=messages,
+                    temperature=config.TEMPERATURE, max_tokens=APP_MAX_TOKENS, stream=True,
                 ):
                     piece = event["choices"][0]["delta"].get("content")
                     if piece:
@@ -343,6 +366,7 @@ class Engine:
                 end = time.perf_counter()
                 text = "".join(parts).strip()
                 tokens = len(llm.tokenize(text.encode("utf-8"), add_bos=False)) if text else 0
+                text = tidy_answer(text, question)
 
             gen = Generation(text=text, tokens=tokens, seconds=end - start,
                              first_token_seconds=(first_token_at or end) - start)

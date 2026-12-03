@@ -659,3 +659,71 @@ Checked through the public GitHub API:
 
 The landing page links (`releases/latest/download/<file>`) both answer 200.
 Warning only: GitHub now runs the Node 20 actions on Node 24; nothing failed.
+
+## Windows test passed (Sidick's PC)
+
+Sidick installed `SINO-Edge-Windows-x64-setup.exe` from the landing page: the app runs and answers offline.
+
+## Smarter answers: new prompt, PDF links, formatted output (v0.1.1)
+
+Problems reported from the Windows test:
+- off-topic questions got a flat "I do not know";
+- a CV's "Portfolio" link was never given (the address is in the PDF's link layer, not in its text);
+- answers were plain text.
+
+Changes:
+- `backend/links.py` reads the PDF's clickable links (web, email, phone) and the words under each one.
+  The links of the found passages go to the model. They are read from the saved PDF, so documents imported earlier get them too.
+- `backend/prompt.py` is the app's own prompt: a short system message, three small example turns,
+  then passages + links + question. It asks for Markdown and an answer in the question's language.
+  If the document has no answer, the reply says so, says what the document covers, and suggests a question.
+  `tidy_answer` drops a suggestion that just repeats the user's question.
+  Answers can be up to 512 tokens (was 200). The benchmark keeps `sino_edge.rag`'s prompt, so `results.csv` is unchanged.
+- `desktop/src/components/app/Markdown.tsx` renders lists, numbered steps, bold, italic, code and headings.
+  Links and emails are clickable and open in the browser or mail app. No new package, and never raw HTML.
+- Version 0.1.1 in the four files and the two lock files.
+
+```bash
+.venv/bin/python scripts/test_answers.py      # test CV with links (made with Chrome) + course PDF, 4-bit model
+```
+
+Result: 12/12 checks OK, for example:
+
+| Question | Answer (4-bit model) |
+|---|---|
+| Give me her portfolio | Her portfolio is available at **https://amina-portfolio.example.com**. |
+| What projects has she built? | a "- " list with both projects in bold |
+| What is her salary expectation? | I could not find that in "Amina CV". This part of the document is about **Amina's education**. You could ask, for example: *What is Amina's education background?* |
+| Quelles langues parle-t-elle ? | Elle parle français, anglais et arabe … (in French) |
+| Who won the 2022 World Cup? (paper) | I could not find that in "my_document". This part of the document is about … |
+
+```bash
+.venv/bin/python scripts/test_api.py           # All 40 checks passed
+.venv/bin/python packaging/build_backend.py    # 107 MB, smoke test passed (99 passages indexed)
+npx tsc --noEmit && npx vite build             # OK
+```
+
+Checked in the app UI (backend on the new code): clickable links, numbered list with bold names, no console errors.
+
+## Greetings and small talk (v0.1.1)
+
+Test of 11 greetings on the test CV and the course PDF, before the fix:
+- "Hey, how are you?" and "Who are you?" on the CV: the model played the author ("I'm Amina, a data science student…");
+- "Bonjour" and "Bye!" on the paper: "I could not find that in my_document…";
+- "Bonjour": answered in English.
+
+Fix in `backend/prompt.py`:
+- `is_small_talk()` recognizes a message that is only a greeting, thanks, goodbye, "how are you", "who are you" or "what can you do" (English and French).
+  29/29 test phrases are sorted right. "Hi, what is her GitHub?" is still a real question and still searches the PDF.
+- Small talk gets its own short prompt, with no passages and no search. It has three examples that use the real document's name.
+- The main prompt adds: "You are not the author of the document… answer about them in the third person."
+
+After the fix, all 22 greetings get a friendly reply in the right language with the right document name, for example:
+- "Hey, how are you?" -> I'm doing great, thanks for asking! What would you like to know about "Amina CV"?
+- "Salut, ça va ?" -> Salut, je vais bien, merci ! Que puis-je faire pour vous concernant "Amina CV" ?
+- "Who are you?" -> I'm **SINO Edge**, a friendly assistant that reads "Amina CV" with you, offline on your computer…
+
+```bash
+.venv/bin/python scripts/test_answers.py   # 18/18 OK (7 greeting checks added)
+.venv/bin/python scripts/test_api.py       # All 40 checks passed
+```

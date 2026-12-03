@@ -7,7 +7,8 @@ import { useData } from "@/lib/data";
 import { getPrefs } from "@/lib/prefs";
 import type { Chat, Message } from "@/lib/types";
 import { Composer } from "@/components/app/Composer";
-import { BrandMark, RichText, type Page } from "@/components/app/common";
+import { BrandMark, type Page } from "@/components/app/common";
+import { Markdown } from "@/components/app/Markdown";
 
 type Props = {
   chatId: string | null;
@@ -176,7 +177,7 @@ function AssistantMessage({ msg, streaming, selected, onSelect }: { msg: Message
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    await navigator.clipboard.writeText(msg.text.replace(/\*\*/g, ""));
+    await navigator.clipboard.writeText(msg.text.replace(/\*\*/g, "").replace(/(^|\s)\*([^*\n]+)\*/g, "$1$2"));
     setCopied(true);
     toast.success("Answer copied");
     setTimeout(() => setCopied(false), 1500);
@@ -194,8 +195,8 @@ function AssistantMessage({ msg, streaming, selected, onSelect }: { msg: Message
           </div>
         )}
         {msg.text && (
-          <div className={cn("text-[14.5px] leading-[1.7] whitespace-pre-wrap text-foreground/90", streaming && "stream-caret")}>
-            <RichText text={msg.text} />
+          <div className={cn("answer text-[14.5px] leading-[1.7] text-foreground/90", streaming && "stream-caret")}>
+            <Markdown text={msg.text} />
           </div>
         )}
         {msg.error && (

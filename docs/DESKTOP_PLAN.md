@@ -83,8 +83,9 @@ LLM and no user documents in the cloud.
 | 7 | Document library + model manager | ✅ import/delete PDFs, download/cancel/switch/delete models; `test_api.py` 39/39 (2026-12-03). Download host: Phase 11 |
 | 8 | Offline test | ✅ `scripts/test_offline.py` 15/15: full flow with the internet blocked, 10/10 answers, 0 internet attempts, only 127.0.0.1 connections (2026-12-03). Wi-Fi-off run in the window: by Sidick |
 | 9 | Performance monitor + tuning | ✅ live memory + CPU charts, model load, first word, writing speed, search time, recent answers; model loads at start; threads fit the CPU (2026-12-03) |
-| 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | 🔶 macOS ✅ (2026-12-03): engine 107 MB, starts in 0.4 s; DMG 43 MB, installs and runs, engine stops with the app. CI: v0.1.0 published with both installers (DMG 43.1 MB, Windows 28.7 MB; macOS job on macos-15). Still to test: Windows installer on Sidick's PC |
-| 11 | Download website + model hosting + updates | 🔶 prepared (2026-12-03): landing page `site/` (for Vercel), models from Hugging Face with sha256 check, "Check for updates" in Settings. Next: upload models, deploy the site, first release v0.1.0 |
+| 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | ✅ (2026-12-03) macOS: engine 107 MB, starts in 0.4 s; DMG 43 MB, installs and runs, engine stops with the app. CI: v0.1.0 published with both installers (DMG 43.1 MB, Windows 28.7 MB; macOS job on macos-15). Windows: installed from the landing page on Sidick's PC, answers offline |
+| 11 | Download website + model hosting + updates | ✅ (2026-12-03) site live at https://sino-edge.vercel.app with direct Mac/Windows downloads; models on Hugging Face with sha256 check; "Check for updates" in Settings; v0.1.0 released |
+| 12 | Smarter answers (after the Windows test) | ✅ code + tests (2026-12-03): app prompt with examples, PDF links passed to the model, "not in this document" replies that suggest a question, Markdown answers with clickable links; greetings and small talk answered on their own (no search, never playing the author); `scripts/test_answers.py` 18/18. Ships as v0.1.1 |
 
 ## 4b. Distribution (decided 2026-12-03)
 
