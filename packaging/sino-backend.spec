@@ -13,8 +13,12 @@ a = Analysis(
     binaries=collect_dynamic_libs("llama_cpp"),            # llama.cpp / ggml native libraries
     datas=collect_data_files("llama_cpp"),
     hiddenimports=collect_submodules("uvicorn") + ["backend.netguard"],  # uvicorn loads parts by name
-    excludes=["torch", "sentence_transformers", "transformers", "streamlit", "pandas",
-              "matplotlib", "tkinter", "scipy", "sklearn", "IPython", "pytest"],
+    # Installed on the development Mac (Streamlit, scripts) but never used by the engine.
+    # PIL: optional in pypdf (images only). Keeps the app ~4x smaller.
+    excludes=["torch", "sentence_transformers", "transformers", "streamlit", "pandas", "pyarrow",
+              "PIL", "matplotlib", "tkinter", "scipy", "sklearn", "IPython", "pytest",
+              "huggingface_hub", "hf_xet", "safetensors", "tokenizers", "yaml", "httpx", "httpx2",
+              "tqdm", "altair", "pydeck", "tornado", "watchdog", "gitpython", "git"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

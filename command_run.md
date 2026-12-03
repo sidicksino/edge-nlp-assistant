@@ -499,3 +499,38 @@ Landing page checked in the browser (desktop and tablet widths): buttons link to
 
 1. PyInstaller in the project venv (Sidick), then Claude builds and tests the packaged engine and the DMG.
 2. Model upload to Hugging Face, Vercel deploy and the first release (Sidick, commands in the hand-over).
+
+---
+
+## Desktop Phase 10 (part 2): packaged engine and macOS installer built and tested (2026-12-03)
+
+Sidick installed PyInstaller: `.venv/bin/python -m pip install pyinstaller==6.22.3`.
+
+### Packaged AI engine (run by Claude)
+
+```bash
+.venv/bin/python packaging/build_backend.py
+```
+
+| Build | Size | First start | Next starts |
+|---|---|---|---|
+| first try | 368 MB | 25.8 s | — |
+| after excluding unused libraries | **107 MB** (81 MB on disk) | 9.8 s (one-time macOS scan of new files) | **0.4 s** |
+
+First try was too big: PyInstaller picked up `pyarrow` (122 MB), `PIL`, Hugging Face libraries… that are installed on this Mac for Streamlit but never used by the engine (checked: they are not imported at runtime; PIL is optional in pypdf, for images only). Added them to `excludes` in `packaging/sino-backend.spec`.
+
+Smoke test ✅ (both builds): starts and prints the ready line, `/health` answers, MiniLM downloaded with checksum verified, the PDF is indexed with llama.cpp inside the package (99 passages), stops when stdin closes (exit code 0).
+
+### macOS installer (run by Claude)
+
+```bash
+cd desktop && npm run package -- --bundles dmg
+```
+
+**Result:** ✅ `SINO Edge_0.1.0_aarch64.dmg`, **43 MB** (app 107 MB installed), ad-hoc signed (`codesign --verify --deep --strict` passes), not notarized (no Apple account, as planned).
+
+### Installed app tests
+
+- **Sidick's copy in /Applications** (checked from outside, Claude): app running, packaged engine started from `SINO Edge.app/Contents/Resources/sino-backend`, listening on `127.0.0.1` only, error log empty, 1.5 GB memory = model already loaded in the background.
+- **Fresh first launch** (Claude, copy from the DMG with an empty user folder): engine ready in 1.3 s, empty data folder created (`documents`, `index`, `models`, `sino.db`). After the app was killed, the app **and** its engine were gone.
+- Still to test: model download from Hugging Face (after upload), Windows installer (after the GitHub Actions build), download through the website (Gatekeeper / SmartScreen steps).
