@@ -8,6 +8,9 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
+  // Desktop app: files load from disk, so one bigger JS file is fine.
+  build: { chunkSizeWarningLimit: 1500 },
+
   plugins: [react(), tailwindcss()],
 
   // "@/components/..." = "src/components/..." (used by shadcn/ui)

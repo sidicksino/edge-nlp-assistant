@@ -294,4 +294,26 @@ npm run build
 npm run tauri dev
 ```
 
-**Result:** ✅ after two fixes by Claude: shadcn 4.23.1 wrote `import { cn } from "cn"` in all 16 components (fixed to `@/lib/utils`) and one unused import failed the strict type check. Frontend builds in 0.15 s; `tauri dev` opens the **SINO Edge** window (Vite 8 on port 1420, Rust shell `target/debug/sino-edge`). Still the template page; Phase 3 replaces it
+**Result:** ✅ after one fix by Claude: an unused import in `scroll-area.tsx` failed the strict type check. (shadcn 4.23.1 imports `cn` from its own small `cn` package; that is correct. The components were pointed at `@/lib/utils`, which re-exports the same function.) Frontend builds in 0.15 s; `tauri dev` opens the **SINO Edge** window (Vite 8 on port 1420, Rust shell `target/debug/sino-edge`). Still the template page; Phase 3 replaces it
+
+## Desktop Phase 3: interface with sample data (2026-12-03)
+
+Nothing new to install. Claude wrote the screens, ran them, and tested them:
+
+```bash
+cd desktop
+npm run dev      # opens http://localhost:1420 (the same page the app window shows)
+npm run build    # type check + production build
+npm run tauri dev  # the real window
+```
+
+**Result:** ✅ 6 screens (Home, AI Workspace, Documents, Models, Performance, Settings), dark and light themes, ⌘1–5 / ⌘, / ⌘N shortcuts. Tested with clicks:
+- Home: a question opens the Workspace and the answer streams in word by word
+- Workspace: sources with page numbers, copy (with toast), timings
+- Documents: import, indexing progress, filters, search, delete (with toast)
+- Models: download progress, storage bar updates, switch model (with toast)
+- Performance: memory and CPU charts update every second
+- Settings: theme switch, light mode checked on Home, Settings and Performance
+
+0 console errors; `npm run build` passes (0.27 s). All data is **sample data**, marked "Sample data" on each screen; Phases 4–7 connect the real AI.
+

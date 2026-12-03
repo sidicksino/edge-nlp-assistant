@@ -2,9 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SINO Edge</title>
+    <script>
+      // Apply the saved theme before the first paint (no light flash at start-up).
+      (function () {
+        var c = localStorage.getItem("sino-edge-theme") || "dark";
+        var dark = c === "dark" || (c === "system" && !matchMedia("(prefers-color-scheme: light)").matches);
+        if (dark) document.documentElement.classList.add("dark");
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
 
   <body>
