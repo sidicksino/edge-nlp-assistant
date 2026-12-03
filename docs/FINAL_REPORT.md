@@ -73,6 +73,14 @@ The course asks for three things: a chat with sources, a model comparison and li
 
 **Quantization** stores each model weight with fewer bits. Q8_0 keeps 8 bits per weight plus one scale for each block of 32 weights. Q4_K_M ("K-quant, medium") stores most weights in 4 bits and keeps a few sensitive layers at 6 bits, which is why it averages 5.08 bits per weight. We used no ready-made quantized files.
 
+**Where the models come from.** The originals were downloaded from Hugging Face. Our converted and quantized files are published at https://huggingface.co/sidicksino/sino-edge-models; the desktop app downloads them from there once, checks each file's SHA-256 checksum, and then works offline. The F16 file (3.09 GB) is not published: it had the same accuracy as 4-bit at 3× the size.
+
+| Model | Role | Original (source) | Our file (direct download) | Size |
+|---|---|---|---|---:|
+| Qwen2.5-1.5B-Instruct, **4-bit Q4_K_M** (default) | Writes the answers | [Qwen/Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Alibaba, Apache 2.0) | [qwen2.5-1.5b-instruct-q4_k_m.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf) | 0.99 GB |
+| Qwen2.5-1.5B-Instruct, **8-bit Q8_0** | Writes the answers (optional) | same as above | [qwen2.5-1.5b-instruct-q8_0.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/qwen2.5-1.5b-instruct-q8_0.gguf) | 1.65 GB |
+| all-MiniLM-L6-v2, **GGUF F32** | Meaning search (embeddings) | [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0) | [all-minilm-l6-v2-f32.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/all-minilm-l6-v2-f32.gguf) | 91 MB |
+
 ### 4.2 RAG pipeline
 
 ```
@@ -196,10 +204,11 @@ Quantization made a capable language model about 3× smaller and 2× faster at w
 
 ## References
 
-1. Qwen Team. *Qwen2.5-1.5B-Instruct.* Hugging Face, 2024. Apache 2.0.
-2. G. Gerganov et al. *llama.cpp* and the GGUF format. GitHub. MIT.
-3. N. Reimers, I. Gurevych. *Sentence-BERT.* EMNLP 2019 (all-MiniLM-L6-v2, Apache 2.0).
+1. Qwen Team. *Qwen2.5-1.5B-Instruct.* Hugging Face, 2024. Apache 2.0. https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
+2. G. Gerganov et al. *llama.cpp* and the GGUF format. GitHub. MIT. https://github.com/ggml-org/llama.cpp
+3. N. Reimers, I. Gurevych. *Sentence-BERT.* EMNLP 2019 (all-MiniLM-L6-v2, Apache 2.0). https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
 4. S. Robertson, H. Zaragoza. *The Probabilistic Relevance Framework: BM25 and Beyond.* 2009.
 5. G. Cormack, C. Clarke, S. Büttcher. *Reciprocal Rank Fusion.* SIGIR 2009.
 6. P. Lewis et al. *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.* NeurIPS 2020.
 7. A. Vaswani et al. *Attention Is All You Need.* NeurIPS 2017 (test document).
+8. Sidick (sidicksino). *SINO Edge models* (our F16→Q8_0/Q4_K_M quantizations and MiniLM GGUF). Hugging Face, 2026. https://huggingface.co/sidicksino/sino-edge-models

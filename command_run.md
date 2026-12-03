@@ -884,3 +884,13 @@ cd desktop && npx tsc --noEmit                             # OK
 cd desktop/src-tauri && cargo build --release --locked --offline   # builds, lock file matches
 git tag v0.1.3 && git push origin v0.1.3                   # Sidick: GitHub builds the installers
 ```
+
+## Model links in README and report
+
+- `README.md`: new section "Models and where they come from" (in Contents): original Hugging Face models, our files with direct download links, sizes, and where the app keeps them.
+- `docs/FINAL_REPORT.md` §4.1: "Where the models come from" with the same table; references 1–3 now have links, and reference 8 is our model repo.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}" https://huggingface.co/<repo>        # 200 for Qwen, MiniLM and sidicksino/sino-edge-models
+curl -sI -o /dev/null -w "%{http_code}" <repo>/resolve/main/<file>.gguf    # 302 (redirect to the download) for all 3 files
+```

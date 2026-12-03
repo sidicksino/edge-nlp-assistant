@@ -34,6 +34,7 @@ The AI is a language model we quantized ourselves. It runs on your own CPU, with
 - [A look inside the app](#a-look-inside-the-app)
 - [How it works](#how-it-works)
 - [Benchmark: 16-bit vs 8-bit vs 4-bit](#benchmark-16-bit-vs-8-bit-vs-4-bit)
+- [Models and where they come from](#models-and-where-they-come-from)
 - [Install](#install)
 - [Run from source](#run-from-source)
 - [Project structure](#project-structure)
@@ -126,6 +127,18 @@ The same 10 questions about the test PDF (*Attention Is All You Need*) were aske
 | **Q4_K_M (4-bit)** | **0.99 GB** | **1,350 MB** | **69.6 tok/s** | 1.53 s | 1.78 s | **10/10** | **10/10** |
 
 **In short:** the 4-bit model is **3× smaller** than the 16-bit one, uses **58% less memory** and writes **2.2× faster**, and it got every test question right. That's why the app uses it by default.
+
+## Models and where they come from
+
+We started from the original models on Hugging Face, converted them to GGUF and quantized Qwen ourselves with [llama.cpp](https://github.com/ggml-org/llama.cpp). Our files are published at **[huggingface.co/sidicksino/sino-edge-models](https://huggingface.co/sidicksino/sino-edge-models)**. The app downloads them from there once, checks each file's SHA-256 checksum, and then works offline.
+
+| Model | Role | Original (source) | Our file (direct download) | Size |
+|---|---|---|---|---:|
+| Qwen2.5-1.5B-Instruct, **4-bit Q4_K_M** (default) | Writes the answers | [Qwen/Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Alibaba, Apache 2.0) | [qwen2.5-1.5b-instruct-q4_k_m.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf) | 0.99 GB |
+| Qwen2.5-1.5B-Instruct, **8-bit Q8_0** | Writes the answers (optional) | same as above | [qwen2.5-1.5b-instruct-q8_0.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/qwen2.5-1.5b-instruct-q8_0.gguf) | 1.65 GB |
+| all-MiniLM-L6-v2, **GGUF F32** | Meaning search (embeddings) | [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0) | [all-minilm-l6-v2-f32.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/all-minilm-l6-v2-f32.gguf) | 91 MB |
+
+The 16-bit F16 file (3.09 GB) is not published: it had the same accuracy as 4-bit at 3× the size. On a Mac the downloaded models are kept in `~/Library/Application Support/SINO Edge/models/`.
 
 ## Install
 
