@@ -13,6 +13,7 @@ import threading
 import time
 import urllib.request
 import uuid
+from pathlib import Path
 
 import psutil
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
@@ -24,6 +25,7 @@ from backend import VERSION
 from backend.paths import RELEASES_API, WEBSITE
 from sino_edge import config
 from backend.engine import Engine
+from backend.readers import check_supported
 
 # Where the interface runs: Vite in development, the Tauri web view when installed.
 ALLOWED_ORIGINS = ["http://localhost:1420", "tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"]
@@ -70,12 +72,15 @@ def create_app(engine: Engine, token: str, guard=None) -> FastAPI:
     @app.post("/documents", dependencies=auth, status_code=201)
     def import_document(file: UploadFile = File(...)):
         name = file.filename or "document.pdf"
-        if not name.lower().endswith(".pdf"):
-            raise HTTPException(400, "Only PDF files can be imported")
+        try:
+            check_supported(name)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
         doc_id = uuid.uuid4().hex
-        with open(engine.pdf_path(doc_id), "wb") as out:
+        path = engine.doc_path(doc_id, Path(name).suffix)
+        with open(path, "wb") as out:
             shutil.copyfileobj(file.file, out)
-        size = engine.pdf_path(doc_id).stat().st_size
+        size = path.stat().st_size
         doc = engine.store.add_document(doc_id, name, size)
         threading.Thread(target=engine.index_document, args=(doc_id,), daemon=True).start()
         return doc

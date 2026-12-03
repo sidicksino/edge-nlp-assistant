@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Activity, Boxes, FileText, House, MessageSquareText, Plus, Search, Settings, X, type LucideIcon } from "lucide-react";
+import { Activity, Boxes, FileText, House, MessageSquareText, Plus, Search, Settings, UserRound, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { USER_NAME } from "@/lib/prefs";
+import { usePrefs } from "@/lib/prefs";
 import { useData } from "@/lib/data";
 import { timeAgo } from "@/lib/format";
 import { BrandMark, StatusDot, type Page } from "./common";
@@ -24,6 +24,7 @@ type Props = {
 
 export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Props) {
   const { chats, deleteChat } = useData();
+  const { name } = usePrefs();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const shown = chats.filter((c) => c.title.toLowerCase().includes(query.toLowerCase()) || (c.doc_name ?? "").toLowerCase().includes(query.toLowerCase()));
@@ -130,9 +131,9 @@ export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Pro
         <div className="flex items-center gap-1">
           <div className="flex min-w-0 flex-1 items-center gap-2 px-1">
             <div className="brand-gradient grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-black/80">
-              {USER_NAME[0]}
+              {name ? name[0].toUpperCase() : <UserRound className="size-3.5" />}
             </div>
-            <span className="truncate text-[13px] text-foreground">{USER_NAME}</span>
+            <span className="truncate text-[13px] text-foreground">{name || "You"}</span>
           </div>
           <button
             onClick={() => onNavigate("settings")}

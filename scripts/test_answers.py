@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -65,6 +66,28 @@ PAPER_QUESTIONS = [
     ("Bye!", "greeting"),
 ]
 
+DOCX_QUESTIONS = [
+    ("Give me her portfolio", "url:amina-portfolio.example.com"),
+    ("Is there a demo of the crop project?", "url:crop-yield.example.app"),
+    ("What languages does she speak?", "has:French"),
+]
+MD_TEXT = """# Team handbook
+
+## Working hours
+We work from 9:00 to 17:00, Monday to Friday. Fridays end at 15:00 in summer.
+
+## Holidays
+Every employee has 25 days of paid holiday per year. Ask your manager two weeks before.
+
+## Tools
+We use [Linear](https://linear.app) for tasks and Slack for chat.
+"""
+MD_QUESTIONS = [
+    ("How many holiday days do we get?", "has:25"),
+    ("Give me the link to the tool we use for tasks", "url:linear.app"),
+    ("Who won the 2022 World Cup?", "not_found"),
+]
+
 BAD = re.compile(r"\bI do not know\b|\bI don't know\b", re.I)
 
 
@@ -79,7 +102,7 @@ def make_cv(folder: Path) -> Path:
 
 def add(engine: Engine, pdf: Path) -> str:
     doc_id = uuid.uuid4().hex
-    shutil.copy(pdf, engine.pdf_path(doc_id))  # a copy: the original PDF is never touched
+    shutil.copy(pdf, engine.doc_path(doc_id, pdf.suffix))  # a copy: the original file is never touched
     engine.store.add_document(doc_id, pdf.name, pdf.stat().st_size)
     engine.index_document(doc_id)
     doc = engine.store.get_document(doc_id)
@@ -101,7 +124,16 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         engine = Engine(Store(tmp / "sino.db"), tmp, config.MODELS_DIR)
-        sets = [(make_cv(tmp), CV_QUESTIONS), (config.TEST_PDF, PAPER_QUESTIONS)]
+        from scripts.test_documents import DOCX_BODY, DOCX_RELS
+        docx = tmp / "Amina CV.docx"
+        with zipfile.ZipFile(docx, "w") as z:
+            z.writestr("[Content_Types].xml", "<Types/>")
+            z.writestr("word/document.xml", DOCX_BODY)
+            z.writestr("word/_rels/document.xml.rels", DOCX_RELS)
+        md = tmp / "Team handbook.md"
+        md.write_text(MD_TEXT, encoding="utf-8")
+        sets = [(make_cv(tmp), CV_QUESTIONS), (config.TEST_PDF, PAPER_QUESTIONS),
+                (docx, DOCX_QUESTIONS), (md, MD_QUESTIONS)]
         for extra in sys.argv[1:]:
             sets.append((Path(extra), [("Give me the portfolio link", None), ("What is the weather today?", "not_found"),
                                        ("Summarize this document in 3 bullet points", None)]))
@@ -113,6 +145,8 @@ def main() -> int:
                 ok = True
                 if check and check.startswith("url:") and check != "url:":
                     ok = check[4:] in text
+                if check and check.startswith("has:"):
+                    ok = check[4:].lower() in text.lower()
                 if BAD.search(text):
                     ok = False
                 if check == "greeting":

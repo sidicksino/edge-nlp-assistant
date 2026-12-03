@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Boxes, Check, Copy, FileText, Gauge, Plus, Quote, Search, Timer, TriangleAlert, Upload, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { docTitle, unitShort } from "@/lib/format";
 import { api, askStream } from "@/lib/backend";
 import { useData } from "@/lib/data";
 import { getPrefs } from "@/lib/prefs";
@@ -134,7 +135,7 @@ export function Workspace({ chatId, onChatCreated, docId, onDocChange, pendingQu
             !loaded ? null : !aiReady ? (
               <Blocker icon={<Boxes className="size-5" />} title="Download the AI model first" text="The 4-bit Qwen model and the search model are needed to answer. They download once, then work offline." action="Open Models" onClick={() => onNavigate("models")} />
             ) : !hasDocs ? (
-              <Blocker icon={<Upload className="size-5" />} title="Import a PDF first" text="Answers come only from your documents. Import one and it is indexed on this computer in a few seconds." action="Open Documents" onClick={() => onNavigate("library")} />
+              <Blocker icon={<Upload className="size-5" />} title="Import a document first" text="Answers come only from your documents. Import one and it is indexed on this computer in a few seconds." action="Open Documents" onClick={() => onNavigate("library")} />
             ) : (
               <EmptyState docName={doc?.name ?? ""} onAsk={ask} />
             )
@@ -146,7 +147,7 @@ export function Workspace({ chatId, onChatCreated, docId, onDocChange, pendingQu
                     <div className="max-w-[80%] rounded-2xl rounded-br-md bg-secondary px-4 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap">{m.text}</div>
                   </div>
                 ) : (
-                  <AssistantMessage key={m.id} msg={m} streaming={m.id === streamingId} selected={focus?.id === m.id} onSelect={() => setSelected(m.id)} />
+                  <AssistantMessage key={m.id} msg={m} docName={doc?.name ?? ""} streaming={m.id === streamingId} selected={focus?.id === m.id} onSelect={() => setSelected(m.id)} />
                 ),
               )}
             </div>
@@ -163,7 +164,7 @@ export function Workspace({ chatId, onChatCreated, docId, onDocChange, pendingQu
             disabled={!aiReady}
           />
           <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Answers come only from your document, on this computer. Check important facts in the source pages.
+            Answers come only from your document, on this computer. Check important facts in the sources.
           </p>
         </div>
       </div>
@@ -173,7 +174,7 @@ export function Workspace({ chatId, onChatCreated, docId, onDocChange, pendingQu
   );
 }
 
-function AssistantMessage({ msg, streaming, selected, onSelect }: { msg: Message; streaming: boolean; selected: boolean; onSelect: () => void }) {
+function AssistantMessage({ msg, docName, streaming, selected, onSelect }: { msg: Message; docName: string; streaming: boolean; selected: boolean; onSelect: () => void }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -216,7 +217,7 @@ function AssistantMessage({ msg, streaming, selected, onSelect }: { msg: Message
                 onClick={onSelect}
                 className={cn("flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] transition hover:bg-accent hover:text-foreground", selected ? "text-brand" : "text-muted-foreground")}
               >
-                <Quote className="size-3.5" /> {msg.sources.length} {msg.sources.length === 1 ? "source" : "sources"} · p. {[...new Set(msg.sources.map((s) => s.page))].sort((a, b) => a - b).join(", ")}
+                <Quote className="size-3.5" /> {msg.sources.length} {msg.sources.length === 1 ? "source" : "sources"} · {unitShort(docName)} {[...new Set(msg.sources.map((s) => s.page))].sort((a, b) => a - b).join(", ")}
               </button>
             )}
             {msg.metrics && (
@@ -254,7 +255,7 @@ function SourcesPanel({ msg, docName, streaming }: { msg?: Message; docName: str
           msg.sources.map((s, i) => (
             <div key={i} className="rounded-xl border bg-surface p-3.5 animate-in fade-in-0">
               <div className="flex items-center gap-2 text-[11.5px]">
-                <span className="rounded-md bg-brand/15 px-1.5 py-0.5 font-mono font-medium text-brand">p. {s.page}</span>
+                <span className="rounded-md bg-brand/15 px-1.5 py-0.5 font-mono font-medium text-brand">{unitShort(docName)} {s.page}</span>
                 <span className="truncate text-muted-foreground">{docName}</span>
               </div>
               <p className="mt-2 line-clamp-6 text-[12.5px] leading-relaxed text-foreground/80">{s.text}</p>
@@ -278,7 +279,7 @@ function EmptyState({ docName, onAsk }: { docName: string; onAsk: (q: string) =>
   return (
     <div className="mx-auto flex max-w-[560px] flex-col items-center px-8 pt-24 text-center">
       <BrandMark className="size-10" />
-      <h2 className="mt-5 font-serif text-[30px] leading-tight">Ask about {docName.replace(/\.pdf$/i, "")}</h2>
+      <h2 className="mt-5 font-serif text-[30px] leading-tight">Ask about {docTitle(docName)}</h2>
       <p className="mt-2 text-[13.5px] text-muted-foreground">Answers are written by a local model from the passages it finds in your document.</p>
       <div className="mt-6 w-full space-y-2">
         {examples.map((e) => (

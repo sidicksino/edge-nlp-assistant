@@ -727,3 +727,76 @@ After the fix, all 22 greetings get a friendly reply in the right language with 
 .venv/bin/python scripts/test_answers.py   # 18/18 OK (7 greeting checks added)
 .venv/bin/python scripts/test_api.py       # All 40 checks passed
 ```
+
+## App: no more "this Mac" notes for everyone (v0.1.1)
+
+The app showed our test laptop's numbers as if they were the user's ("Our benchmark on this Mac", "8 threads"), which is wrong on a Windows PC.
+- Home: "Model memory" is the real memory on this computer once the model is loaded, with the real thread count;
+  "Writing speed" is the average of the user's last answers ("Measured after your first answer" before that).
+- Models: the footnote now says the values are typical, and that the Performance screen has this computer's numbers.
+- Performance: the note no longer says "on this Mac".
+
+```bash
+npx tsc --noEmit   # OK
+```
+
+## Landing page: three animated hero options (canvas)
+
+https://claude.ai/artifact/AZH2EwEKqTZo5T3bucmmCF has 1 Prism streaks (dark), 2 Aurora glass (light), 3 Edge core (dark). They use SINO Edge's colors and real app values; Sidick picks one.
+
+## Word and text files (v0.1.2)
+
+The app now imports PDF, Word (.docx) and text (.txt, .md) files. Images (OCR) are for later.
+- `backend/readers.py` (new) reads .docx with Python's own zip + XML modules, so the installer gets no new package:
+  - links keep their address, for example "Portfolio (https://...)";
+  - Word field links are read too;
+  - a two-cell table row becomes "French: fluent.".
+- Text files are read as UTF-8, Windows (cp1252), Latin-1 or UTF-16.
+- Word and text files have no pages, so their text is cut into "parts" of about 1,800 characters at paragraph ends. Answers cite "part 2" instead of "p. 2".
+- Old .doc files are refused with a hint (File > Save As > .docx). Other types are refused with the list of accepted ones.
+- App wording now covers all three kinds of file: Library, Home, the composer, and the sources panel ("part 1").
+
+```bash
+.venv/bin/python scripts/test_documents.py   # All checks passed (21: links, field link, table, accents, cp1252, long .md, damaged file, accepted/refused names)
+.venv/bin/python scripts/test_api.py         # All 44 checks passed (.png and .doc refused; .txt imported, answered, deleted)
+.venv/bin/python scripts/test_answers.py     # 24/24 OK, including a Word CV (portfolio + demo links, "She speaks French and English.") and a Markdown handbook
+```
+
+The answer filter also drops a sentence that mentions the prompt's made-up example ("bakery") when the document never does.
+
+## App: asks the user's name once
+
+On first launch a welcome card asks "What should we call you?". Skip is fine.
+- Home says "Good morning / afternoon / evening, <name>." depending on the hour.
+- The sidebar shows the name and its first letter.
+- Settings > Profile > "Your name" changes it.
+- The name stays on the computer with the other settings.
+
+Checked in the UI:
+- "  Amina  " became "Good morning, Amina.";
+- after a reload, the app did not ask again;
+- after a change in Settings, the sidebar updated right away.
+
+`npx tsc --noEmit`: OK.
+
+## Landing page: Aurora glass hero (option 2)
+
+Built in `site/` from the chosen canvas design, keeping the light default and the dark theme:
+- floating glass nav bar;
+- amber, cyan and violet blobs that drift on their own paths;
+- a dot grid behind the title;
+- the second title line shines from ink to the brand colors;
+- text rises in on load, the app window rises in and then untilts on scroll;
+- floating facts bob;
+- monospace fine line.
+
+Motion stops with "reduce motion", and there are no inline styles or scripts, so the CSP is unchanged. The lead now says "PDFs, Word files and notes".
+
+Checked in the browser at desktop width in light and dark, and on a phone (375 px):
+- no sideways scroll;
+- no console errors;
+- the brand fits on one line.
+
+## Version 0.1.2
+
+v0.1.1 was already tagged, so this release is 0.1.2. The version was changed in `backend/__init__.py`, `package.json`, `tauri.conf.json` and `Cargo.toml`, and in the app's own entry of the two lock files. `test_api.py` 44/44 after the change.

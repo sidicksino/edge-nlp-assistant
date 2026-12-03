@@ -86,6 +86,7 @@ LLM and no user documents in the cloud.
 | 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | ✅ (2026-12-03) macOS: engine 107 MB, starts in 0.4 s; DMG 43 MB, installs and runs, engine stops with the app. CI: v0.1.0 published with both installers (DMG 43.1 MB, Windows 28.7 MB; macOS job on macos-15). Windows: installed from the landing page on Sidick's PC, answers offline |
 | 11 | Download website + model hosting + updates | ✅ (2026-12-03) site live at https://sino-edge.vercel.app with direct Mac/Windows downloads; models on Hugging Face with sha256 check; "Check for updates" in Settings; v0.1.0 released |
 | 12 | Smarter answers (after the Windows test) | ✅ code + tests (2026-12-03): app prompt with examples, PDF links passed to the model, "not in this document" replies that suggest a question, Markdown answers with clickable links; greetings and small talk answered on their own (no search, never playing the author); `scripts/test_answers.py` 18/18. Ships as v0.1.1 |
+| 13 | Word + text files, name greeting, new hero | ✅ code + tests (2026-12-03): .docx/.txt/.md import cited by "part"; `test_documents.py` 21/21, `test_api.py` 44/44, `test_answers.py` 24/24; first-launch name for the Home greeting (editable in Settings); Aurora glass hero on the site. Ships as v0.1.2. Images (OCR) later |
 
 ## 4b. Distribution (decided 2026-12-03)
 

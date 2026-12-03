@@ -25,12 +25,13 @@ import numpy as np
 from llama_cpp import LLAMA_POOLING_TYPE_MEAN, Llama
 
 from sino_edge import config
-from sino_edge.document import Chunk, chunk_pages, read_pdf
+from sino_edge.document import Chunk, chunk_pages
 from sino_edge.llm import Generation, load_llm
 from sino_edge.retrieval import Retriever
 
 from backend.links import Link, links_for, read_links
 from backend.paths import DEFAULT_LLM, MODEL_SOURCE, MODELS, model_info
+from backend.readers import SUPPORTED, read_document, unit_for
 from backend.prompt import APP_MAX_TOKENS, build_messages, is_small_talk, small_talk_messages, tidy_answer
 from backend.store import Store
 
@@ -261,8 +262,18 @@ class Engine:
         return self._llm
 
     # --- documents ---------------------------------------------------------
-    def pdf_path(self, doc_id: str) -> Path:
+    def doc_path(self, doc_id: str, suffix: str | None = None) -> Path:
+        """Where a document's file is kept: <id>.pdf, <id>.docx, <id>.txt or <id>.md."""
+        if suffix:
+            return self.docs_dir / f"{doc_id}{suffix.lower()}"
+        for ext in SUPPORTED:
+            path = self.docs_dir / f"{doc_id}{ext}"
+            if path.exists():
+                return path
         return self.docs_dir / f"{doc_id}.pdf"
+
+    def pdf_path(self, doc_id: str) -> Path:
+        return self.doc_path(doc_id, ".pdf")
 
     def npy_path(self, doc_id: str) -> Path:
         return self.index_dir / f"{doc_id}.npy"
@@ -270,10 +281,11 @@ class Engine:
     def index_document(self, doc_id: str) -> None:
         """Read, chunk and embed one PDF. Runs in a background thread; progress goes to SQLite."""
         try:
-            pages = read_pdf(str(self.pdf_path(doc_id)))
+            pages, unit = read_document(self.doc_path(doc_id))
             chunks = chunk_pages(pages)
             if not chunks:
-                raise ValueError("No text found. Scanned PDFs need OCR, which is not supported yet.")
+                raise ValueError("No text found. Scanned PDFs need OCR, which is not supported yet."
+                                 if unit == "page" else "No text found in this file.")
             self.store.update_document(doc_id, pages=len(pages), progress=5)
 
             embedder = self.embedder()
@@ -296,7 +308,7 @@ class Engine:
         chats = self.store.delete_document(doc_id)
         self._retrievers.pop(doc_id, None)
         self._links.pop(doc_id, None)
-        for p in (self.pdf_path(doc_id), self.npy_path(doc_id)):
+        for p in (self.doc_path(doc_id), self.npy_path(doc_id)):
             p.unlink(missing_ok=True)
         return chats
 
@@ -317,7 +329,9 @@ class Engine:
         (so documents imported before this feature get them too)."""
         if doc_id not in self._links:
             try:
-                self._links[doc_id] = read_links(str(self.pdf_path(doc_id)))
+                path = self.doc_path(doc_id)
+                # Word and text files already carry their links in the text (readers.py).
+                self._links[doc_id] = read_links(str(path)) if path.suffix == ".pdf" else {}
             except Exception:  # a damaged link layer must not stop the answer
                 self._links[doc_id] = {}
         return self._links[doc_id]
@@ -342,7 +356,7 @@ class Engine:
                        "sources": [{"chunk": c.id, "page": c.page, "text": c.text, "score": round(s, 4)}
                                    for c, s in sources]}
                 links = links_for([c.text for c, _ in sources], {c.page for c, _ in sources}, self.links(doc_id))
-                messages = build_messages(question, doc_name, sources, links)
+                messages = build_messages(question, doc_name, sources, links, unit_for(doc_name))
             with self.llm_lock:
                 load_start = time.perf_counter()
                 llm = self._get_llm()
@@ -366,7 +380,7 @@ class Engine:
                 end = time.perf_counter()
                 text = "".join(parts).strip()
                 tokens = len(llm.tokenize(text.encode("utf-8"), add_bos=False)) if text else 0
-                text = tidy_answer(text, question)
+                text = tidy_answer(text, question, " ".join(m["content"] for m in messages[-1:]))
 
             gen = Generation(text=text, tokens=tokens, seconds=end - start,
                              first_token_seconds=(first_token_at or end) - start)

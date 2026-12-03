@@ -25,7 +25,7 @@ export function clockTime(t: number): string {
 }
 
 /**
- * Our benchmark on this Mac (results.csv, hybrid search, 2026-12-03):
+ * Our benchmark on the test laptop, Apple M1 Pro (results.csv, hybrid search, 2026-12-03):
  * memory after loading and writing speed, per model. Shown next to each model.
  */
 export const BENCHMARK: Record<string, { memoryMb: number; tokensPerS: number | null; accuracy: number | null }> = {
@@ -33,3 +33,15 @@ export const BENCHMARK: Record<string, { memoryMb: number; tokensPerS: number | 
   Q8_0: { memoryMb: 2041, tokensPerS: 55.9, accuracy: 100 },
   F32: { memoryMb: 220, tokensPerS: null, accuracy: null },
 };
+
+/** Document types the app can read (backend/readers.py). */
+export const ACCEPT = ".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown";
+export const isSupported = (name: string) => /\.(pdf|docx|txt|md)$/i.test(name);
+
+/** "Amina CV.docx" -> "Amina CV" */
+export const docTitle = (name: string) => name.replace(/\.(pdf|docx|txt|md)$/i, "");
+
+/** PDFs have pages; Word and text files are cut into parts of about one page. */
+export const isPaged = (name?: string) => !name || /\.pdf$/i.test(name);
+export const unitShort = (name?: string) => (isPaged(name) ? "p." : "part");
+export const unitWord = (name: string | undefined, n: number) => (isPaged(name) ? (n === 1 ? "page" : "pages") : n === 1 ? "part" : "parts");

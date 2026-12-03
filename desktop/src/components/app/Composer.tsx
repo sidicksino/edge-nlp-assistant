@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { ArrowUp, ChevronDown, Cpu, FileText, Paperclip, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ACCEPT, docTitle, isPaged } from "@/lib/format";
 import { useData } from "@/lib/data";
 
 type Props = {
@@ -44,7 +45,7 @@ export function Composer({ onSend, docId, onDocChange, large, busy, onStop, disa
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKey}
         rows={large ? 3 : 1}
-        placeholder={placeholder ?? (doc ? `Ask anything about ${doc.name.replace(/\.pdf$/i, "")}…` : "Import a PDF to start asking questions…")}
+        placeholder={placeholder ?? (doc ? `Ask anything about ${docTitle(doc.name)}…` : "Import a document to start asking questions…")}
         className={cn(
           "block w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed outline-none placeholder:text-muted-foreground/80",
           large ? "min-h-[92px]" : "max-h-40 min-h-[48px]",
@@ -54,15 +55,15 @@ export function Composer({ onSend, docId, onDocChange, large, busy, onStop, disa
         <button
           onClick={() => fileInput.current?.click()}
           className="grid size-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground"
-          title="Import a PDF"
-          aria-label="Import a PDF"
+          title="Import a PDF, Word or text file"
+          aria-label="Import a document"
         >
           <Paperclip className="size-4" />
         </button>
         <input
           ref={fileInput}
           type="file"
-          accept="application/pdf,.pdf"
+          accept={ACCEPT}
           multiple
           hidden
           onChange={(e) => {
@@ -96,7 +97,7 @@ export function Composer({ onSend, docId, onDocChange, large, busy, onStop, disa
                 >
                   <FileText className="size-4 shrink-0 text-muted-foreground" />
                   <span className="truncate">{d.name}</span>
-                  <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">{d.pages} p</span>
+                  <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">{d.pages} {isPaged(d.name) ? "p" : "parts"}</span>
                 </button>
               ))}
             </div>

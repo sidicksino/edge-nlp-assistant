@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, BookOpenText, Calculator, FileText, Lightbulb, ListChecks, Upload, WifiOff, Zap, MemoryStick, Timer } from "lucide-react";
-import { USER_NAME } from "@/lib/prefs";
+import { greeting, usePrefs } from "@/lib/prefs";
+import { api } from "@/lib/backend";
 import { useData } from "@/lib/data";
-import { BENCHMARK, formatBytes, timeAgo } from "@/lib/format";
+import type { Metrics, Stats } from "@/lib/types";
+import { BENCHMARK, formatBytes, timeAgo, unitWord } from "@/lib/format";
 import { Composer } from "@/components/app/Composer";
 import { BrandMark, Panel, SectionTitle, StatusDot, type Page } from "@/components/app/common";
 
@@ -13,10 +15,6 @@ const SUGGESTIONS = [
   { icon: ListChecks, label: "What are the main conclusions?" },
 ];
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-}
 
 type Props = {
   docId: string | null;
@@ -28,8 +26,22 @@ type Props = {
 
 export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Props) {
   const { docs, chats, activeModel, aiReady } = useData();
+  const { name } = usePrefs();
   const indexed = docs.filter((d) => d.status === "indexed");
   const bench = activeModel ? BENCHMARK[activeModel.quant] : undefined;
+
+  // Numbers measured on THIS computer (Mac or PC), not our test laptop.
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [speeds, setSpeeds] = useState<number[]>([]);
+  useEffect(() => {
+    if (!aiReady) return;
+    api<Stats>("/stats").then(setStats).catch(() => {});
+    api<Metrics[]>("/answers?limit=10")
+      .then((a) => setSpeeds(a.map((x) => x.tokens_per_s).filter((v) => v > 0)))
+      .catch(() => {});
+  }, [aiReady, chats.length]);
+  const memoryGb = stats?.model_loaded ? stats.memory_mb / 1000 : bench ? bench.memoryMb / 1000 : null;
+  const speed = speeds.length ? speeds.reduce((a, b) => a + b, 0) / speeds.length : null;
   const canAsk = aiReady && !!docId;
 
   return (
@@ -43,7 +55,7 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
       <div className="relative mx-auto max-w-[880px] px-10 pt-16 pb-12">
         <BrandMark className="size-9" />
         <h1 className="mt-5 font-serif text-[44px] leading-[1.1] tracking-[-0.015em]">
-          {greeting()}, {USER_NAME}.
+          {greeting()}{name ? `, ${name}` : ""}.
           <br />
           <span className="text-muted-foreground">What should we read today?</span>
         </h1>
@@ -77,8 +89,8 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
             hint={aiReady ? `Qwen 2.5 · ${formatBytes(activeModel!.size_bytes)}` : "Open Models to download"}
             onClick={aiReady ? undefined : () => onNavigate("models")}
           />
-          <StatusTile icon={<MemoryStick className="size-4" />} label="Model memory" value={bench ? `${(bench.memoryMb / 1000).toFixed(2)} GB` : "—"} hint="CPU only · 8 threads" />
-          <StatusTile icon={<Timer className="size-4" />} label="Writing speed" value={bench?.tokensPerS ? `${bench.tokensPerS} tok/s` : "—"} hint="Our benchmark on this Mac" />
+          <StatusTile icon={<MemoryStick className="size-4" />} label="Model memory" value={memoryGb != null ? `${memoryGb.toFixed(2)} GB` : "—"} hint={stats ? `CPU only · ${stats.threads} threads` : "CPU only"} />
+          <StatusTile icon={<Timer className="size-4" />} label="Writing speed" value={speed != null ? `${speed.toFixed(1)} tok/s` : "—"} hint={speed != null ? `Your last ${speeds.length} answers` : "Measured after your first answer"} />
         </div>
 
         <div className="mt-10 grid grid-cols-5 gap-6">
@@ -129,14 +141,14 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px]">{d.name}</div>
                     <div className="text-[11px] text-muted-foreground">
-                      {d.status === "indexing" ? `Indexing… ${d.progress}%` : d.status === "failed" ? "Could not be indexed" : `${d.pages} pages · ${d.chunks} passages`}
+                      {d.status === "indexing" ? `Indexing… ${d.progress}%` : d.status === "failed" ? "Could not be indexed" : `${d.pages} ${unitWord(d.name, d.pages)} · ${d.chunks} passages`}
                     </div>
                   </div>
                   <StatusDot tone={d.status === "indexed" ? "good" : d.status === "indexing" ? "warn" : "bad"} pulse={d.status === "indexing"} />
                 </div>
               ))}
               <button onClick={() => onNavigate("library")} className="flex w-full items-center gap-2 px-4 py-3 text-[13px] text-muted-foreground transition hover:bg-accent hover:text-foreground">
-                <Upload className="size-4" /> Import a PDF
+                <Upload className="size-4" /> Import a document
               </button>
             </Panel>
             <div className="mt-2 text-[11px] text-muted-foreground">

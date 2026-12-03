@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { DataProvider, useData } from "@/lib/data";
 import { Sidebar } from "@/components/app/Sidebar";
+import { Welcome } from "@/components/app/Welcome";
+import { usePrefs } from "@/lib/prefs";
 import type { Page } from "@/components/app/common";
 import { Home } from "@/screens/Home";
 import { Workspace } from "@/screens/Workspace";
@@ -21,6 +23,7 @@ const SHORTCUTS: Record<string, Page> = { "1": "home", "2": "workspace", "3": "l
 function Shell() {
   const { resolved } = useTheme();
   const { docs, chats } = useData();
+  const { nameAsked } = usePrefs();
   const [page, setPage] = useState<Page>(() => (devParams?.get("page") as Page | null) ?? (devParams?.get("chat") ? "workspace" : "home"));
   const [chatId, setChatId] = useState<string | null>(() => devParams?.get("chat") ?? null);
   const [docId, setDocId] = useState<string | null>(null);
@@ -108,6 +111,7 @@ function Shell() {
           </div>
         )}
       </main>
+      {!nameAsked && !devParams?.get("page") && <Welcome />}
       <Toaster theme={resolved} position="bottom-right" />
     </div>
   );

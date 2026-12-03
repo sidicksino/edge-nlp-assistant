@@ -95,7 +95,7 @@ export function Performance() {
           ))}
         </Panel>
         <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
-          Most of the waiting time is the model reading the passages (first word). Writing runs at about 55–70 tokens (word pieces) per second on this Mac. The model loads in the background when the app opens, so the first question does not wait for it.
+          Most of the waiting time is the model reading the passages (first word). Writing speed is counted in tokens (word pieces) per second, on this computer. The model loads in the background when the app opens, so the first question does not wait for it.
         </p>
       </div>
     </div>

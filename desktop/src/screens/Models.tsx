@@ -79,7 +79,7 @@ export function Models() {
       </div>
 
       <p className="mt-8 text-[12px] leading-relaxed text-muted-foreground">
-        Memory and speed: our benchmark on Apple M1 Pro, CPU only, 8 threads, 10 test questions (results.csv). The original 16-bit model (3.1 GB) is not offered in the app; it gave the same accuracy as 4-bit with 2.4× more memory.
+        Memory and speed are typical values from our tests; your computer may be faster or slower. The Performance screen shows the real numbers on this computer.
         {storage && <span className="mt-1 block font-mono text-[11px]">{storage.models_dir}</span>}
       </p>
     </div>

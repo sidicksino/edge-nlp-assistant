@@ -42,10 +42,15 @@ _EXAMPLES = [
 ]
 
 
+def doc_title(doc_name: str) -> str:
+    """ "Amina CV.docx" -> "Amina CV" """
+    return re.sub(r"\.(pdf|docx|txt|md)$", "", doc_name, flags=re.I)
+
+
 def build_messages(question: str, doc_name: str, sources: list[tuple[Chunk, float]],
-                   links: list[Link]) -> list[dict]:
-    doc = doc_name.removesuffix(".pdf").removesuffix(".PDF")
-    passages = "\n\n".join(f"[page {chunk.page}] {chunk.text}" for chunk, _ in sources)
+                   links: list[Link], unit: str = "page") -> list[dict]:
+    doc = doc_title(doc_name)
+    passages = "\n\n".join(f"[{unit} {chunk.page}] {chunk.text}" for chunk, _ in sources)
     user = f"Passages from \"{doc}\":\n\n{passages}\n\n"
     if links:
         lines = "\n".join(f"- {l.text}: {l.url}" if l.text else f"- {l.url}" for l in links)
@@ -62,19 +67,31 @@ def _plain(text: str) -> str:
     return re.sub(r"[\W_]+", " ", text).strip().lower()
 
 
-def tidy_answer(text: str, question: str) -> str:
+# Words that exist only in the prompt's examples (the bakery). If one shows up in an
+# answer while the document never mentions it, the model copied the example.
+_EXAMPLE_WORDS = ("bakery", "croissant", "sourdough", "fruit tart")
+
+
+def tidy_answer(text: str, question: str, context: str = "") -> str:
     """Final clean-up of an answer (the app shows this once the answer is complete).
 
-    When the document has no answer, the small model sometimes suggests the user's
-    own question back ("You could ask: Who won the 2022 World Cup?"). That sentence
-    is dropped.
+    Drops a sentence when the small model
+    - suggests the user's own question back ("You could ask: Who won the 2022 World Cup?"),
+    - or borrows the prompt's example ("You could ask: When does the bakery close?").
     """
     q = _plain(question)
-    if len(q) < 4:
-        return text
+    seen = f"{context} {question}".lower()
+    copied = [w for w in _EXAMPLE_WORDS if w not in seen]
     sentences = re.split(r"(?<=[.!?*])\s+", text)
-    kept = [s for s in sentences if not (re.search(r"\bcould ask|\bpourriez demander|\bpeux demander", s, re.I) and q in _plain(s))]
-    return " ".join(kept).strip() if len(kept) < len(sentences) else text
+
+    def drop(s: str) -> bool:
+        echo = len(q) >= 4 and re.search(r"\bcould ask|\bpourriez demander|\bpeux demander", s, re.I) and q in _plain(s)
+        return bool(echo) or any(w in s.lower() for w in copied)
+
+    kept = [s for s in sentences if not drop(s)]
+    if len(kept) == len(sentences) or not kept:
+        return text
+    return " ".join(kept).strip()
 
 
 # --- Greetings and small talk (the examples use the real document's name) ---------------------------------------------------
@@ -122,7 +139,7 @@ _SMALL_TALK_EXAMPLES = [
 
 
 def small_talk_messages(message: str, doc_name: str) -> list[dict]:
-    doc = doc_name.removesuffix(".pdf").removesuffix(".PDF")
+    doc = doc_title(doc_name)
     messages = [{"role": "system", "content": SMALL_TALK_SYSTEM.format(doc=doc)}]
     for q, a in _SMALL_TALK_EXAMPLES:
         messages += [{"role": "user", "content": q}, {"role": "assistant", "content": a.format(doc=doc)}]

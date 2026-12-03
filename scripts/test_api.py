@@ -131,7 +131,22 @@ with tempfile.TemporaryDirectory() as data_dir:
     check("now ready (search model + 4-bit model)", health["ready"], str(health["models"]))
 
     # --- documents ------------------------------------------------------------
-    check("a .txt file is refused", request("POST", "/documents", TOKEN, *multipart("notes.txt", b"hi")).status == 400)
+    check("an image file is refused", request("POST", "/documents", TOKEN, *multipart("photo.png", b"x")).status == 400)
+    check("an old .doc file is refused", request("POST", "/documents", TOKEN, *multipart("old.doc", b"x")).status == 400)
+
+    # A text file is accepted too (v0.1.2): imported, indexed, answered, then removed again.
+    notes = "Meeting notes.\n\nThe project deadline is 14 March 2027.\n\nThe budget is 5,000 dollars.".encode()
+    tdoc = json.load(request("POST", "/documents", TOKEN, *multipart("notes.txt", notes)))
+    t = time.perf_counter()
+    while tdoc["status"] == "indexing" and time.perf_counter() - t < 30:
+        time.sleep(0.2)
+        tdoc = get(f"/documents/{tdoc['id']}")
+    check("a .txt file is imported and indexed", tdoc["status"] == "indexed", f"{tdoc['pages']} part(s), {tdoc['chunks']} chunk(s)")
+    events = ask(tdoc["id"], "When is the project deadline?")
+    check("a question about the .txt file is answered", "14 march" in events[-1]["text"].lower(), events[-1]["text"])
+    request("DELETE", f"/documents/{tdoc['id']}", TOKEN)
+    check("the .txt document and its file are removed", get("/documents") == []
+          and not list(Path(data_dir, "documents").glob(f"{tdoc['id']}.*")))
     body, h = multipart(PDF.name, PDF.read_bytes())
     doc = json.load(request("POST", "/documents", TOKEN, body, h))
     check("import PDF", doc["status"] == "indexing", doc["id"])

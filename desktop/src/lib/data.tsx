@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { toast } from "sonner";
 import { api, useBackend, type BackendStatus } from "@/lib/backend";
 import type { ChatSummary, Doc, Model, Storage } from "@/lib/types";
+import { isSupported } from "@/lib/format";
 
 /**
  * Everything the screens show, loaded from the local backend and shared.
@@ -110,9 +111,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const importFiles = useCallback(
     async (files: FileList | File[]) => {
       const list = Array.from(files);
-      const pdfs = list.filter((f) => f.name.toLowerCase().endsWith(".pdf"));
+      const pdfs = list.filter((f) => isSupported(f.name));
+      if (list.some((f) => /\.doc$/i.test(f.name))) toast.error("Old Word files (.doc) are not supported", { description: "In Word, use File › Save As › .docx" });
       if (!pdfs.length) {
-        toast.error("Only PDF files can be imported");
+        if (!list.some((f) => /\.doc$/i.test(f.name))) toast.error("Only PDF, Word (.docx) and text (.txt, .md) files can be imported");
         return [];
       }
       const added: Doc[] = [];
@@ -125,7 +127,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           report(e, `Could not import ${f.name}`);
         }
       }
-      if (added.length) toast(`${added.length} PDF${added.length > 1 ? "s" : ""} added`, { description: "Indexing on this computer…" });
+      if (added.length) toast(`${added.length} document${added.length > 1 ? "s" : ""} added`, { description: "Indexing on this computer…" });
       await reloadDocs();
       return added;
     },
@@ -138,7 +140,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       try {
         const r = await api<{ deleted_chats: number }>(`/documents/${id}`, { method: "DELETE" });
         const chatsText = r.deleted_chats ? ` and its ${r.deleted_chats} chat${r.deleted_chats > 1 ? "s" : ""}` : "";
-        toast(`Removed ${doc?.name ?? "document"}`, { description: `The PDF, its index${chatsText} were deleted from this computer.` });
+        toast(`Removed ${doc?.name ?? "document"}`, { description: `The file, its index${chatsText} were deleted from this computer.` });
         await Promise.all([reloadDocs(), reloadChats(), reloadStorage()]);
       } catch (e) {
         report(e, "Could not delete");

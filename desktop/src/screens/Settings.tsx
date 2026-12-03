@@ -7,7 +7,7 @@ import { api } from "@/lib/backend";
 import type { Stats, UpdateInfo } from "@/lib/types";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "@/components/ui/button";
-import { setPrefs, usePrefs } from "@/lib/prefs";
+import { cleanName, setPrefs, usePrefs } from "@/lib/prefs";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader, Panel, StatusDot } from "@/components/app/common";
 
@@ -60,6 +60,12 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-[820px] px-10 py-10">
       <PageHeader title="Settings" subtitle="Everything stays on this computer." />
+
+      <Section title="Profile">
+        <Row label="Your name" hint="Used in the greeting on Home. Leave empty for no name.">
+          <NameInput value={prefs.name} />
+        </Row>
+      </Section>
 
       <Section title="Appearance">
         <Row label="Theme" hint="Light is the default">
@@ -142,6 +148,29 @@ export function Settings() {
         {update.state === "error" && <p className="-mt-1 px-1 pb-2 text-right text-[12px] text-muted-foreground">{update.message}</p>}
       </Section>
     </div>
+  );
+}
+
+/** Saved when the field loses focus or Enter is pressed. */
+function NameInput({ value }: { value: string }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const save = () => {
+    const name = cleanName(draft);
+    setDraft(name);
+    if (name !== value) setPrefs({ name, nameAsked: true });
+  };
+  return (
+    <input
+      aria-label="Your name"
+      value={draft}
+      maxLength={60}
+      placeholder="Your first name"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+      className="h-9 w-56 rounded-lg border bg-background px-3 text-[13px] outline-none transition placeholder:text-muted-foreground focus:border-brand focus:ring-3 focus:ring-brand/20"
+    />
   );
 }
 
