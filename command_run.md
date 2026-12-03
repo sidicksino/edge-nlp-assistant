@@ -646,3 +646,16 @@ npx vite build --outDir <scratchpad>  # built in 255 ms
 ```
 
 Checked in the browser: the SINO Edge card appears in Featured Work and the image loads (1200 px).
+
+## Release v0.1.0: both installers published
+
+After moving the tag (`git tag -f v0.1.0 && git push -f origin v0.1.0`), both jobs passed (macOS on macos-15 in 8 min 47 s).
+Checked through the public GitHub API:
+
+| File | Size |
+|---|---|
+| SINO-Edge-macOS-arm64.dmg | 43.1 MB |
+| SINO-Edge-Windows-x64-setup.exe | 28.7 MB |
+
+The landing page links (`releases/latest/download/<file>`) both answer 200.
+Warning only: GitHub now runs the Node 20 actions on Node 24; nothing failed.
