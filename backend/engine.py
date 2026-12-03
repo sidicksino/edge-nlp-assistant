@@ -1,0 +1,225 @@
+"""The AI part of the backend: indexing PDFs and answering questions.
+
+Reuses the course code unchanged:
+  sino_edge.document  -> read the PDF, 500/100 chunks
+  sino_edge.retrieval -> hybrid search (MiniLM + BM25)
+  sino_edge.rag       -> the same prompt as the benchmark
+  sino_edge.llm       -> load Qwen GGUF on the CPU
+
+Only difference from Streamlit: MiniLM runs through llama.cpp (GGUF) instead of
+PyTorch, so the installer stays small. Same vectors (cosine 1.0000, D-23).
+"""
+
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+from llama_cpp import LLAMA_POOLING_TYPE_MEAN, Llama
+
+from sino_edge import config
+from sino_edge.document import Chunk, chunk_pages, read_pdf
+from sino_edge.llm import Generation, load_llm
+from sino_edge.rag import build_prompt
+from sino_edge.retrieval import Retriever
+
+from backend.paths import DEFAULT_LLM, MODELS, model_info
+from backend.store import Store
+
+
+class GGUFEmbedder:
+    """MiniLM through llama.cpp, with the same .encode() as SentenceTransformer."""
+
+    def __init__(self, path: Path):
+        self.llm = Llama(model_path=str(path), embedding=True, pooling_type=LLAMA_POOLING_TYPE_MEAN,
+                         n_ctx=512, n_batch=512, n_ubatch=512, n_threads=config.N_THREADS,
+                         n_gpu_layers=0, verbose=False)
+        self.lock = threading.Lock()  # one text at a time; questions can slip in between indexing chunks
+
+    def encode(self, texts: list[str], normalize_embeddings: bool = True) -> np.ndarray:
+        out = []
+        for t in texts:
+            with self.lock:
+                out.append(self.llm.embed(t))
+        arr = np.array(out, dtype=np.float32)
+        if normalize_embeddings:
+            arr /= np.linalg.norm(arr, axis=1, keepdims=True)
+        return arr
+
+
+class StoredRetriever(Retriever):
+    """The course Retriever, built from saved embeddings instead of embedding again."""
+
+    def __init__(self, embedder, chunks: list[Chunk], matrix: np.ndarray, mode: str | None = None):
+        from sino_edge.retrieval import BM25
+
+        self.embedder = embedder
+        self.chunks = chunks
+        self.mode = mode or config.SEARCH_MODE
+        self.matrix = matrix
+        self.bm25 = BM25([c.text for c in chunks])
+
+
+class Engine:
+    def __init__(self, store: Store, data_dir: Path, models_dir: Path):
+        self.store = store
+        self.models_dir = models_dir
+        self.docs_dir = data_dir / "documents"
+        self.index_dir = data_dir / "index"
+        self.docs_dir.mkdir(parents=True, exist_ok=True)
+        self.index_dir.mkdir(parents=True, exist_ok=True)
+
+        self._embedder: GGUFEmbedder | None = None
+        self._embedder_lock = threading.Lock()
+        self._llm: Llama | None = None
+        self._llm_id: str | None = None
+        self.llm_load_seconds: float | None = None
+        self.llm_lock = threading.Lock()  # llama.cpp handles one answer at a time
+        self._retrievers: dict[str, StoredRetriever] = {}
+
+    # --- models ------------------------------------------------------------
+    def model_path(self, model_id: str) -> Path:
+        return self.models_dir / model_info(model_id)["file"]
+
+    def active_llm_id(self) -> str:
+        return self.store.get_setting("active_llm", DEFAULT_LLM)
+
+    def set_active_llm(self, model_id: str) -> None:
+        if model_info(model_id)["kind"] != "llm":
+            raise ValueError("Not a language model")
+        if not self.model_path(model_id).exists():
+            raise FileNotFoundError(f"{model_info(model_id)['quant']} is not downloaded")
+        self.store.set_setting("active_llm", model_id)
+        with self.llm_lock:  # waits for a running answer, then frees the old model
+            self._llm, self._llm_id = None, None
+
+    def models(self) -> list[dict]:
+        active = self.active_llm_id()
+        out = []
+        for m in MODELS:
+            p = self.models_dir / m["file"]
+            out.append({**m, "installed": p.exists(), "size_bytes": p.stat().st_size if p.exists() else 0,
+                        "active": m["id"] == active,
+                        "loaded": m["id"] == self._llm_id or (m["kind"] == "embedding" and self._embedder is not None)})
+        return out
+
+    def embedder(self) -> GGUFEmbedder:
+        with self._embedder_lock:
+            if self._embedder is None:
+                path = self.model_path("emb")
+                if not path.exists():
+                    raise FileNotFoundError("The MiniLM search model is not downloaded")
+                self._embedder = GGUFEmbedder(path)
+            return self._embedder
+
+    def _get_llm(self) -> Llama:
+        """Call with llm_lock held. Loads the active model the first time (about 1-2 s)."""
+        model_id = self.active_llm_id()
+        if self._llm is None or self._llm_id != model_id:
+            self._llm = None
+            start = time.perf_counter()
+            self._llm = load_llm(self.model_path(model_id))
+            self.llm_load_seconds = time.perf_counter() - start
+            self._llm_id = model_id
+        return self._llm
+
+    # --- documents ---------------------------------------------------------
+    def pdf_path(self, doc_id: str) -> Path:
+        return self.docs_dir / f"{doc_id}.pdf"
+
+    def npy_path(self, doc_id: str) -> Path:
+        return self.index_dir / f"{doc_id}.npy"
+
+    def index_document(self, doc_id: str) -> None:
+        """Read, chunk and embed one PDF. Runs in a background thread; progress goes to SQLite."""
+        try:
+            pages = read_pdf(str(self.pdf_path(doc_id)))
+            chunks = chunk_pages(pages)
+            if not chunks:
+                raise ValueError("No text found. Scanned PDFs need OCR, which is not supported yet.")
+            self.store.update_document(doc_id, pages=len(pages), progress=5)
+
+            embedder = self.embedder()
+            vectors = []
+            for i, c in enumerate(chunks):
+                vectors.append(embedder.encode([c.text])[0])
+                if i % 5 == 0 or i == len(chunks) - 1:
+                    self.store.update_document(doc_id, progress=5 + int(95 * (i + 1) / len(chunks)))
+                if self.store.get_document(doc_id) is None:  # deleted while indexing
+                    return
+
+            np.save(self.npy_path(doc_id), np.array(vectors, dtype=np.float32))
+            self.store.save_chunks(doc_id, [(c.id, c.page, c.text) for c in chunks])
+            self.store.update_document(doc_id, status="indexed", progress=100, chunks=len(chunks), error=None)
+        except Exception as e:  # shown to the user in the Documents screen
+            if self.store.get_document(doc_id) is not None:
+                self.store.update_document(doc_id, status="failed", error=str(e) or type(e).__name__)
+
+    def delete_document(self, doc_id: str) -> None:
+        self.store.delete_document(doc_id)
+        self._retrievers.pop(doc_id, None)
+        for p in (self.pdf_path(doc_id), self.npy_path(doc_id)):
+            p.unlink(missing_ok=True)
+
+    def retriever(self, doc_id: str) -> StoredRetriever:
+        if doc_id not in self._retrievers:
+            doc = self.store.get_document(doc_id)
+            if doc is None:
+                raise KeyError("Document not found")
+            if doc["status"] != "indexed":
+                raise ValueError("This document is not ready yet")
+            chunks = [Chunk(id=i, page=p, text=t) for i, p, t in self.store.load_chunks(doc_id)]
+            matrix = np.load(self.npy_path(doc_id))
+            self._retrievers[doc_id] = StoredRetriever(self.embedder(), chunks, matrix)
+        return self._retrievers[doc_id]
+
+    # --- questions ---------------------------------------------------------
+    def ask(self, doc_id: str, question: str, k: int = config.TOP_K):
+        """Yield events: sources -> token, token, ... -> done (or error)."""
+        try:
+            retriever = self.retriever(doc_id)
+            t = time.perf_counter()
+            sources = retriever.search(question, k)
+            search_ms = (time.perf_counter() - t) * 1000
+            yield {"type": "sources", "search_ms": round(search_ms, 1),
+                   "sources": [{"chunk": c.id, "page": c.page, "text": c.text, "score": round(s, 4)}
+                               for c, s in sources]}
+
+            prompt = build_prompt(question, sources)
+            with self.llm_lock:
+                load_start = time.perf_counter()
+                llm = self._get_llm()
+                load_s = time.perf_counter() - load_start
+                model = model_info(self._llm_id)["quant"]
+
+                # Same settings and timing as sino_edge.llm.generate, but each piece is sent at once.
+                start = time.perf_counter()
+                first_token_at = None
+                parts = []
+                for event in llm.create_chat_completion(
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=config.TEMPERATURE, max_tokens=config.MAX_TOKENS, stream=True,
+                ):
+                    piece = event["choices"][0]["delta"].get("content")
+                    if piece:
+                        if first_token_at is None:
+                            first_token_at = time.perf_counter()
+                        parts.append(piece)
+                        yield {"type": "token", "text": piece}
+                end = time.perf_counter()
+                text = "".join(parts).strip()
+                tokens = len(llm.tokenize(text.encode("utf-8"), add_bos=False)) if text else 0
+
+            gen = Generation(text=text, tokens=tokens, seconds=end - start,
+                             first_token_seconds=(first_token_at or end) - start)
+            yield {"type": "done", "text": text, "metrics": {
+                "model": model,
+                "search_ms": round(search_ms, 1),
+                "model_load_s": round(load_s, 2),       # 0 unless the model was loaded for this answer
+                "first_token_s": round(gen.first_token_seconds, 2),
+                "total_s": round(gen.seconds, 2),
+                "tokens": gen.tokens,
+                "tokens_per_s": round(gen.writing_tokens_per_second, 1),  # writing speed (D-19)
+            }}
+        except Exception as e:
+            yield {"type": "error", "message": str(e) or type(e).__name__}

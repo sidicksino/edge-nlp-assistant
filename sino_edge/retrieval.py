@@ -13,15 +13,20 @@ Two ways to search (docs/DECISIONS.md D-22):
                MiniLM sometimes ranks low.
 """
 
+from __future__ import annotations
+
 import math
 import re
 from collections import Counter
+from typing import TYPE_CHECKING
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
 
 from sino_edge import config
 from sino_edge.document import Chunk
+
+if TYPE_CHECKING:  # only for type hints: the desktop app runs without PyTorch (D-23)
+    from sentence_transformers import SentenceTransformer
 
 # Very common words carry no meaning for keyword search.
 STOPWORDS = set("""
@@ -33,6 +38,8 @@ do can our we they
 
 def load_embedder(name: str = config.EMBEDDING_MODEL) -> SentenceTransformer:
     """Load the embedding model (MiniLM) on the CPU."""
+    from sentence_transformers import SentenceTransformer  # imported here: it loads PyTorch
+
     return SentenceTransformer(name, device="cpu")
 
 

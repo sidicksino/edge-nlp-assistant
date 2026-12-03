@@ -1,6 +1,7 @@
 import { Activity, Boxes, FileText, House, MessageSquareText, Plus, Search, Settings, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { chats, models, user } from "@/data/sample";
+import { useBackend } from "@/lib/backend";
 import { BrandMark, StatusDot, type Page } from "./common";
 
 const NAV: { page: Page; label: string; icon: LucideIcon; shortcut: string }[] = [
@@ -90,15 +91,7 @@ export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Pro
       </div>
 
       <div className="space-y-2 border-t border-sidebar-border p-3">
-        <div className="rounded-xl border bg-surface/60 p-3">
-          <div className="flex items-center gap-2 text-[12px] font-medium text-foreground">
-            <StatusDot tone="good" pulse />
-            Ready · works offline
-          </div>
-          <div className="mt-1 truncate text-[11px] text-muted-foreground">
-            {active?.name.replace("-Instruct", "")} · {active?.bits}
-          </div>
-        </div>
+        <EngineCard model={`${active?.name.replace("-Instruct", "")} · ${active?.bits}`} />
         <div className="flex items-center gap-1">
           <div className="flex min-w-0 flex-1 items-center gap-2 px-1">
             <div className="brand-gradient grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-black/80">
@@ -119,5 +112,26 @@ export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Pro
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Live status of the local AI engine (started by the app, Phase 5). */
+function EngineCard({ model }: { model: string }) {
+  const b = useBackend();
+  const view = {
+    starting: { tone: "warn", pulse: true, title: "Starting AI engine…", detail: "Takes a few seconds" },
+    ready: { tone: "good", pulse: true, title: "Ready · works offline", detail: model },
+    error: { tone: "bad", pulse: false, title: "AI engine problem", detail: b.status === "error" ? b.message : "" },
+    preview: { tone: "idle", pulse: false, title: "Preview · no AI engine", detail: "Run the app to use the AI" },
+  }[b.status] as { tone: "good" | "warn" | "bad" | "idle"; pulse: boolean; title: string; detail: string };
+
+  return (
+    <div className="rounded-xl border bg-surface/60 p-3" title={view.detail}>
+      <div className="flex items-center gap-2 text-[12px] font-medium text-foreground">
+        <StatusDot tone={view.tone} pulse={view.pulse} />
+        {view.title}
+      </div>
+      <div className={cn("mt-1 truncate text-[11px]", b.status === "error" ? "text-bad" : "text-muted-foreground")}>{view.detail}</div>
+    </div>
   );
 }

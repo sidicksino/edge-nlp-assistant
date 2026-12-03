@@ -10,3 +10,8 @@ pandas==3.1.2                 # tables (results.csv, live stats)
 numpy==2.5.5                  # cosine similarity search
 psutil==7.2.2                 # memory measurement
 huggingface_hub==2.5.0        # downloads the original model (hf CLI)
+
+# --- Desktop app backend (Desktop Phase 4) ---
+fastapi==0.165.0              # the local API the desktop interface calls
+uvicorn==0.55.0               # runs the FastAPI app on 127.0.0.1
+python-multipart==0.0.34      # PDF upload (multipart forms)

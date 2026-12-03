@@ -77,8 +77,8 @@ LLM and no user documents in the cloud.
 | 1 | Inspect project, architecture, embedding test | ✅ this document + D-23 |
 | 2 | Tauri + React + TS foundation in `desktop/` | ✅ window opens with `npm run tauri dev` (2026-12-03) |
 | 3 | Interface design: navigation, 6 screens with sample data, dark/light | ✅ 6 screens tested, dark + light, build passes (2026-12-03) |
-| 4 | FastAPI layer over `sino_edge/` | API tests pass: health, import PDF, ask (streaming), list docs |
-| 5 | Backend starts/stops with the app | open app → backend ready, close app → process gone |
+| 4 | FastAPI layer over `sino_edge/` | ✅ `scripts/test_api.py` 21/21; benchmark 10/10 and 9/10 through it (2026-12-03) |
+| 5 | Backend starts/stops with the app | ✅ starts with `tauri dev`; gone 1 s after even a forced kill (2026-12-03). Packaged backend: Phase 10 |
 | 6 | Screens connected to real AI | ask a question in the app, correct answer + sources |
 | 7 | Document library + model manager | import/delete PDFs, download/delete models with progress |
 | 8 | Offline test | full flow with Wi-Fi off |

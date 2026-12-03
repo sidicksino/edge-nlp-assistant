@@ -317,3 +317,54 @@ npm run tauri dev  # the real window
 
 0 console errors; `npm run build` passes (0.27 s). All data is **sample data**, marked "Sample data" on each screen; Phases 4–7 connect the real AI.
 
+## Desktop Phases 4–5: local AI backend, started and stopped by the app (2026-12-03)
+
+### Cargo not found in an old terminal
+
+`npm run tauri dev` said `failed to run 'cargo metadata'`: that terminal was opened before Rust was installed. Fix once per old terminal (new terminals load it from `~/.zshenv`):
+
+```bash
+source "$HOME/.cargo/env"
+```
+
+### MiniLM search model as GGUF (made by Claude during Phase 1, now kept in `models/`)
+
+```bash
+cd llama.cpp
+SNAP=$(ls -d ~/.cache/huggingface/hub/models--sentence-transformers--all-MiniLM-L6-v2/snapshots/*/)
+HF_HUB_OFFLINE=1 .venv/bin/python convert_hf_to_gguf.py "$SNAP" --outtype f32 --outfile ../models/all-minilm-l6-v2-f32.gguf
+```
+
+**Result:** ✅ `models/all-minilm-l6-v2-f32.gguf`, 91 MB (git-ignored, like the Qwen files).
+
+### Install FastAPI (into the project `.venv`)
+
+```bash
+.venv/bin/python -m pip install fastapi==0.165.0
+```
+
+**Result:** ✅ fastapi 0.165.0 (+ opentelemetry-api). uvicorn 0.55.0 and python-multipart 0.0.34 were already installed; all three pinned in `requirements.txt`.
+Note: the first `pip install fastapi` went into `llama.cpp/.venv` because that venv was still active (both show `(.venv)`). Harmless; switch back with `deactivate && source .venv/bin/activate`.
+
+### Tests (run by Claude)
+
+```bash
+.venv/bin/python scripts/test_api.py
+```
+
+**Result:** ✅ All 21 checks passed: ready line in 0.8 s; requests without/with wrong token refused (401); health; `.txt` refused; PDF imported and indexed in 2.9 s (15 pages, 99 chunks, live progress); answer streams (sources → pieces → done) with pages 8, 10, 7: "The optimizer used to train the Transformer was Adam." (Q4_K_M and Q8_0); model switch; stats; delete removes the PDF and its index; closing stdin stops the backend (exit code 0).
+
+Also checked:
+- Benchmark questions through the new backend: **10/10** (tests.csv) and **9/10** (tests_holdout.csv), the same as the course pipeline. PyTorch is never loaded.
+- Security: the app's origin is allowed (CORS), a random website is refused, the computer's network address cannot connect (127.0.0.1 only).
+- Streamlit still starts (HTTP 200) after the install and the small `retrieval.py` change.
+
+### The app starts and stops the backend
+
+```bash
+cd desktop
+npm run tauri dev
+```
+
+**Result:** ✅ the app starts `python -m backend` as its own child process, listening on 127.0.0.1 (random port), 82 MB while idle (the models load on the first question). Force-killing the app (`kill -9`, like a crash): the backend stopped by itself 1 s later, no process left.
+
