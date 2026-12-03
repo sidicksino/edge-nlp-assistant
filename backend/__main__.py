@@ -28,6 +28,8 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=0, help="0 = any free port (default)")
     parser.add_argument("--data-dir", type=Path, default=default_data_dir())
     parser.add_argument("--models-dir", type=Path, default=None, help="default: <data-dir>/models")
+    parser.add_argument("--model-source", default=None,
+                        help="where models are downloaded from: https://... or file:///folder")
     parser.add_argument("--token", default=os.environ.get("SINO_TOKEN") or secrets.token_urlsafe(32))
     parser.add_argument("--watch-stdin", action="store_true",
                         help="exit when stdin closes (the app closed or crashed)")
@@ -38,7 +40,7 @@ def main() -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
     models_dir.mkdir(parents=True, exist_ok=True)
 
-    engine = Engine(Store(data_dir / "sino.db"), data_dir, models_dir)
+    engine = Engine(Store(data_dir / "sino.db"), data_dir, models_dir, args.model_source)
     app = create_app(engine, args.token)
 
     # Bind the socket ourselves: port 0 lets the OS pick a free port, so no conflicts.

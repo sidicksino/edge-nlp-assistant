@@ -1,63 +1,56 @@
-import { useEffect, useState } from "react";
-import { Boxes, CircleCheck, Download, HardDrive, LoaderCircle, Trash2, X } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { Boxes, CircleCheck, Download, HardDrive, LoaderCircle, Trash2, TriangleAlert, WifiOff, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { models as initialModels, storage, type ModelInfo } from "@/data/sample";
-import { PageHeader, Panel, SampleBadge, SectionTitle, StatusDot } from "@/components/app/common";
+import { useData } from "@/lib/data";
+import { usePrefs } from "@/lib/prefs";
+import { BENCHMARK, formatBytes } from "@/lib/format";
+import type { Model } from "@/lib/types";
+import { PageHeader, Panel, SectionTitle, StatusDot } from "@/components/app/common";
+
+const NOTES: Record<string, string> = {
+  q4: "Recommended · smallest and fastest",
+  q8: "Closer to the original, needs more memory",
+  emb: "Required · finds the passages that match a question",
+};
 
 export function Models() {
-  const [models, setModels] = useState<ModelInfo[]>(initialModels);
+  const { models, storage, downloadModel, cancelDownload, setActiveModel, deleteModel } = useData();
+  const { offline } = usePrefs();
 
-  // Simulated download progress until real downloads exist (Phase 7).
-  useEffect(() => {
-    const t = window.setInterval(() => {
-      setModels((ms) =>
-        ms.map((m) => {
-          if (m.state !== "downloading") return m;
-          const p = Math.min(100, (m.progress ?? 0) + 3);
-          if (p >= 100) {
-            toast.success(`${m.quant} downloaded`, { description: "Available offline from now on." });
-            return { ...m, state: "installed", progress: undefined };
-          }
-          return { ...m, progress: p };
-        }),
-      );
-    }, 250);
-    return () => window.clearInterval(t);
-  }, []);
-
-  const set = (id: string, patch: Partial<ModelInfo>) => setModels((ms) => ms.map((m) => (m.id === id ? { ...m, ...patch } : m)));
-
-  function activate(id: string) {
-    setModels((ms) => ms.map((m) => (m.role !== "Language model" ? m : m.id === id ? { ...m, state: "active" } : m.state === "active" ? { ...m, state: "installed" } : m)));
-    toast.success("Model switched", { description: "It loads in about 1–2 seconds." });
-  }
-
-  const llms = models.filter((m) => m.role === "Language model");
-  const helpers = models.filter((m) => m.role !== "Language model");
-  const modelsGb = models.filter((m) => m.state === "active" || m.state === "installed").reduce((s, m) => s + m.sizeGb, 0);
-  const total = modelsGb + storage.docsGb + storage.appGb; // SINO Edge's own space
+  const llms = models.filter((m) => m.kind === "llm");
+  const helpers = models.filter((m) => m.kind !== "llm");
+  const total = storage ? storage.models_bytes + storage.documents_bytes : 0;
 
   return (
     <div className="mx-auto max-w-[1080px] px-10 py-10">
-      <PageHeader title="Models" subtitle="Quantized by us from the original Qwen2.5-1.5B-Instruct with llama.cpp. Downloaded once, then used offline." actions={<SampleBadge />} />
+      <PageHeader title="Models" subtitle="Quantized by us from the original Qwen2.5-1.5B-Instruct with llama.cpp. Downloaded once, then used offline." />
 
-      <Panel className="p-5">
-        <div className="flex items-center gap-2 text-[13px] font-medium">
-          <HardDrive className="size-4 text-muted-foreground" /> SINO Edge uses {total.toFixed(2)} GB
-          <span className="ml-auto font-mono text-[12px] font-normal text-muted-foreground">{storage.freeGb} GB free on disk</span>
+      {offline && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/10 px-4 py-2.5 text-[12.5px] text-warn">
+          <WifiOff className="size-4" /> Offline mode is on (Settings): downloads are paused.
         </div>
-        <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-          <div className="bg-chart-1" style={{ width: `${(modelsGb / total) * 100}%` }} title="Models" />
-          <div className="bg-chart-2" style={{ width: `${Math.max(1, (storage.docsGb / total) * 100)}%` }} title="Documents and index" />
-          <div className="bg-chart-3" style={{ width: `${(storage.appGb / total) * 100}%` }} title="App" />
-        </div>
-        <div className="mt-3 flex gap-6 text-[12px] text-muted-foreground">
-          <Legend className="bg-chart-1" label="Models" value={`${modelsGb.toFixed(2)} GB`} />
-          <Legend className="bg-chart-2" label="Documents & index" value={`${(storage.docsGb * 1000).toFixed(0)} MB`} />
-          <Legend className="bg-chart-3" label="App" value={`${(storage.appGb * 1000).toFixed(0)} MB`} />
-        </div>
-      </Panel>
+      )}
+
+      {storage && (
+        <Panel className="p-5">
+          <div className="flex items-center gap-2 text-[13px] font-medium">
+            <HardDrive className="size-4 text-muted-foreground" /> SINO Edge uses {formatBytes(total)}
+            <span className="ml-auto font-mono text-[12px] font-normal text-muted-foreground">{formatBytes(storage.free_bytes)} free on disk</span>
+          </div>
+          <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
+            {total > 0 && (
+              <>
+                <div className="bg-chart-1" style={{ width: `${(storage.models_bytes / total) * 100}%` }} title="Models" />
+                <div className="bg-chart-2" style={{ width: `${Math.max(1, (storage.documents_bytes / total) * 100)}%` }} title="Documents and index" />
+              </>
+            )}
+          </div>
+          <div className="mt-3 flex gap-6 text-[12px] text-muted-foreground">
+            <Legend className="bg-chart-1" label="Models" value={formatBytes(storage.models_bytes)} />
+            <Legend className="bg-chart-2" label="Documents & index" value={formatBytes(storage.documents_bytes)} />
+          </div>
+        </Panel>
+      )}
 
       <div className="mt-8">
         <SectionTitle>Language models</SectionTitle>
@@ -66,13 +59,11 @@ export function Models() {
             <ModelCard
               key={m.id}
               m={m}
-              onDownload={() => set(m.id, { state: "downloading", progress: 0 })}
-              onCancel={() => set(m.id, { state: "available", progress: undefined })}
-              onActivate={() => activate(m.id)}
-              onDelete={() => {
-                set(m.id, { state: "available" });
-                toast(`${m.quant} deleted`, { description: `${m.sizeGb} GB freed.` });
-              }}
+              offline={offline}
+              onDownload={() => downloadModel(m.id)}
+              onCancel={() => cancelDownload(m.id)}
+              onActivate={() => setActiveModel(m.id)}
+              onDelete={() => deleteModel(m.id)}
             />
           ))}
         </div>
@@ -82,13 +73,14 @@ export function Models() {
         <SectionTitle>Helper models</SectionTitle>
         <div className="grid grid-cols-2 gap-4">
           {helpers.map((m) => (
-            <ModelCard key={m.id} m={m} />
+            <ModelCard key={m.id} m={m} offline={offline} onDownload={() => downloadModel(m.id)} onCancel={() => cancelDownload(m.id)} />
           ))}
         </div>
       </div>
 
       <p className="mt-8 text-[12px] leading-relaxed text-muted-foreground">
-        Benchmark on Apple M1 Pro, CPU only, 8 threads, 10 test questions (results.csv). The original 16-bit model (3.1 GB) is not offered in the app; it gave the same accuracy as 4-bit with 2.4× more memory.
+        Memory and speed: our benchmark on Apple M1 Pro, CPU only, 8 threads, 10 test questions (results.csv). The original 16-bit model (3.1 GB) is not offered in the app; it gave the same accuracy as 4-bit with 2.4× more memory.
+        {storage && <span className="mt-1 block font-mono text-[11px]">{storage.models_dir}</span>}
       </p>
     </div>
   );
@@ -102,67 +94,99 @@ function Legend({ className, label, value }: { className: string; label: string;
   );
 }
 
-function ModelCard({ m, onDownload, onCancel, onActivate, onDelete }: { m: ModelInfo; onDownload?: () => void; onCancel?: () => void; onActivate?: () => void; onDelete?: () => void }) {
-  const isLlm = m.role === "Language model";
+type CardProps = { m: Model; offline: boolean; onDownload?: () => void; onCancel?: () => void; onActivate?: () => void; onDelete?: () => void };
+
+function ModelCard({ m, offline, onDownload, onCancel, onActivate, onDelete }: CardProps) {
+  const [confirm, setConfirm] = useState(false);
+  const isLlm = m.kind === "llm";
+  const bench = BENCHMARK[m.quant];
+  const inUse = m.active && m.installed;
+  const pct = m.download ? Math.floor((m.download.done / Math.max(1, m.download.total)) * 100) : 0;
+
   return (
-    <Panel className={cn("flex flex-col p-5", m.state === "active" && "border-brand/40 ring-1 ring-brand/20")}>
+    <Panel className={cn("flex flex-col p-5", inUse && "border-brand/40 ring-1 ring-brand/20")}>
       <div className="flex items-start gap-3">
         <div className="grid size-10 shrink-0 place-items-center rounded-xl border bg-secondary">
-          <Boxes className={cn("size-5", m.state === "active" ? "text-brand" : "text-muted-foreground")} />
+          <Boxes className={cn("size-5", inUse ? "text-brand" : "text-muted-foreground")} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-[14px] font-medium">{m.name}</span>
-          </div>
-          <div className="mt-0.5 text-[12px] text-muted-foreground">{m.note}</div>
+          <div className="truncate text-[14px] font-medium">{m.name}</div>
+          <div className="mt-0.5 text-[12px] text-muted-foreground">{NOTES[m.id]}</div>
         </div>
         <StateBadge m={m} />
       </div>
 
       <div className="mt-4 grid grid-cols-4 gap-2">
         <Spec label="Quantization" value={m.quant} sub={m.bits} />
-        <Spec label="File size" value={m.sizeGb < 1 ? `${Math.round(m.sizeGb * 1000)} MB` : `${m.sizeGb} GB`} />
-        <Spec label="Memory" value={m.memoryMb ? `${(m.memoryMb / 1000).toFixed(2)} GB` : "—"} />
-        <Spec label={isLlm ? "Writing" : "Vectors"} value={isLlm ? `${m.speed} tok/s` : "384-dim"} />
+        <Spec label="File size" value={formatBytes(m.size_bytes)} />
+        <Spec label="Memory" value={bench ? `${(bench.memoryMb / 1000).toFixed(2)} GB` : "—"} />
+        <Spec label={isLlm ? "Writing" : "Vectors"} value={isLlm ? `${bench?.tokensPerS ?? "—"} tok/s` : "384-dim"} />
       </div>
 
-      {m.state === "downloading" && (
+      {m.download && (
         <div className="mt-4">
           <div className="flex justify-between font-mono text-[11.5px] text-muted-foreground">
-            <span>Downloading… {((m.sizeGb * (m.progress ?? 0)) / 100).toFixed(2)} / {m.sizeGb} GB</span>
-            <span>{m.progress}%</span>
+            <span>
+              Downloading… {formatBytes(m.download.done)} / {formatBytes(m.download.total)}
+            </span>
+            <span>{pct}%</span>
           </div>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${m.progress}%` }} />
+            <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
           </div>
+        </div>
+      )}
+      {m.download_error && !m.download && (
+        <div className="mt-3 flex items-center gap-1.5 text-[12px] text-bad">
+          <TriangleAlert className="size-3.5" /> {m.download_error}
         </div>
       )}
 
-      {isLlm && (
-        <div className="mt-4 flex gap-2">
-          {m.state === "available" && (
-            <button onClick={onDownload} className="flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-[12.5px] font-medium text-background hover:opacity-90">
-              <Download className="size-3.5" /> Download {m.sizeGb} GB
+      <div className="mt-4 flex min-h-8 items-center gap-2">
+        {!m.installed && !m.download && (
+          <button
+            onClick={onDownload}
+            disabled={offline}
+            className="flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-[12.5px] font-medium text-background hover:opacity-90 disabled:opacity-40"
+          >
+            <Download className="size-3.5" /> {m.download_error ? "Try again" : `Download ${formatBytes(m.size_bytes)}`}
+          </button>
+        )}
+        {m.download && (
+          <button onClick={onCancel} className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] hover:bg-accent">
+            <X className="size-3.5" /> Cancel
+          </button>
+        )}
+        {isLlm && m.installed && !m.active && !confirm && (
+          <>
+            <button onClick={onActivate} className="flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-[12.5px] font-medium text-background hover:opacity-90">
+              Use this model
             </button>
-          )}
-          {m.state === "downloading" && (
-            <button onClick={onCancel} className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] hover:bg-accent">
-              <X className="size-3.5" /> Cancel
+            <button onClick={() => setConfirm(true)} className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] text-muted-foreground hover:bg-bad/10 hover:text-bad">
+              <Trash2 className="size-3.5" /> Delete
             </button>
-          )}
-          {m.state === "installed" && (
-            <>
-              <button onClick={onActivate} className="flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-[12.5px] font-medium text-background hover:opacity-90">
-                Use this model
-              </button>
-              <button onClick={onDelete} className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] text-muted-foreground hover:bg-bad/10 hover:text-bad">
-                <Trash2 className="size-3.5" /> Delete
-              </button>
-            </>
-          )}
-          {m.state === "active" && <span className="flex h-8 items-center text-[12px] text-muted-foreground">Loaded in 1.31 s · used for every answer</span>}
-        </div>
-      )}
+          </>
+        )}
+        {confirm && (
+          <>
+            <span className="text-[12.5px] text-muted-foreground">Delete {formatBytes(m.size_bytes)}?</span>
+            <button onClick={() => setConfirm(false)} className="h-8 rounded-lg px-2.5 text-[12.5px] text-muted-foreground hover:bg-accent">
+              Keep
+            </button>
+            <button
+              onClick={() => {
+                setConfirm(false);
+                onDelete?.();
+              }}
+              className="h-8 rounded-lg bg-bad/15 px-2.5 text-[12.5px] font-medium text-bad hover:bg-bad/25"
+            >
+              Delete
+            </button>
+          </>
+        )}
+        {inUse && <span className="text-[12px] text-muted-foreground">{isLlm ? (m.loaded ? "Loaded · used for every answer" : "Used for every answer · loads with the first question") : "Used for every search"}</span>}
+        {!isLlm && m.installed && <span className="text-[12px] text-muted-foreground">Used for every search</span>}
+      </div>
     </Panel>
   );
 }
@@ -177,12 +201,18 @@ function Spec({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-function StateBadge({ m }: { m: ModelInfo }) {
+function StateBadge({ m }: { m: Model }) {
+  const state = m.download ? "downloading" : !m.installed ? "available" : m.active && m.kind === "llm" ? "active" : "installed";
   const map = {
     active: { label: "In use", cls: "bg-brand/15 text-brand", icon: <StatusDot tone="good" pulse /> },
     installed: { label: "Installed", cls: "bg-good/12 text-good", icon: <CircleCheck className="size-3" /> },
     available: { label: "Not downloaded", cls: "bg-secondary text-muted-foreground", icon: <Download className="size-3" /> },
     downloading: { label: "Downloading", cls: "bg-warn/15 text-warn", icon: <LoaderCircle className="size-3 animate-spin" /> },
-  }[m.state];
-  return <span className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-medium", map.cls)}>{map.icon}{map.label}</span>;
+  }[state];
+  return (
+    <span className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-medium", map.cls)}>
+      {map.icon}
+      {map.label}
+    </span>
+  );
 }

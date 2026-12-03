@@ -368,3 +368,47 @@ npm run tauri dev
 
 **Result:** ✅ the app starts `python -m backend` as its own child process, listening on 127.0.0.1 (random port), 82 MB while idle (the models load on the first question). Force-killing the app (`kill -9`, like a crash): the backend stopped by itself 1 s later, no process left.
 
+## Desktop Phases 6–7: real AI in the screens, document library, model manager (2026-12-03)
+
+Nothing new to install. Clean quit checked first: after ⌘Q in `npm run tauri dev`, `pgrep -fl "backend --port"` finds nothing ✅.
+
+### Backend tests (run by Claude)
+
+```bash
+.venv/bin/python scripts/test_api.py
+```
+
+**Result:** ✅ All 39 checks passed. The test now starts from an **empty** data folder (like a first launch) and downloads the models from a local web server that serves our own `models/` folder (nothing from the internet):
+- first launch says "not ready"; MiniLM (91 MB) and Q4_K_M (986 MB) download with progress; a second click does not start a second download; cancelling Q8_0 removes the partial file
+- answers are saved as chats (title, document, preview); a follow-up question goes into the same chat ("3.5 days")
+- **stopping an answer halfway, then asking again at once works (1.4 s)**; the stopped answer is kept with "…" in the right order
+- you cannot switch to a model that is not downloaded, delete the model in use, or delete the search model
+- deleting a document also deletes its chats and files
+
+### Bug found and fixed while testing the screens
+
+Stopping an answer (Stop button, or leaving mid-answer) left the model **locked**: every later question waited forever, until the app restarted. Cause: the web server pauses an abandoned answer without ever closing it, and it still held the model lock. Fix (`backend/api.py`): the answer is generated in its own worker thread; when the app stops listening, the worker stops after the current word and always frees the model. A test now covers it.
+
+Also fixed: React's development mode runs effects twice, which sent a question from Home twice. Each Home question now has an id and is asked once.
+
+### Screens tested in the browser against the real backend (fresh data folder)
+
+**Result:** ✅
+- First launch: "AI model needed" → Models → Download (instant in development: a hard link to the project's `models/` files, no extra space; your project files are never deleted, checked with `ls -la models/` after deleting Q8_0 in the app)
+- Documents: drop a PDF → live indexing progress → "Ready" toast
+- Home question → AI Workspace: answer "The optimizer used to train the Transformer was Adam.", sources p. 7, 8, 10, timings; follow-up "3.5 days"; Stop mid-answer, then "d_model is 512" 2 s later
+- Reload → open the chat from the sidebar: all messages, sources and timings come back
+- Q8_0: download → use → "8 parallel attention layers, or heads" (timings show Q8_0) → back to Q4_K_M → delete with confirmation
+- Settings: real model switch, passages per answer, offline mode (pauses downloads), real folder paths, engine status
+- Delete the document: its 2 chats are deleted too; empty states guide to the next step
+- `npm run build` and `cargo build` pass. Performance screen keeps sample data until Phase 9.
+
+### Try it in the real window
+
+```bash
+cd desktop
+npm run tauri dev
+```
+
+First time: open **Models** and click Download for the search model and the 4-bit model (instant), then import a PDF in **Documents**.
+

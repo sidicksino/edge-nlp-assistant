@@ -4,7 +4,9 @@ The embeddings of each document are kept next to it as one .npy file
 (index/<doc_id>.npy), so loading a document for search is one fast read.
 """
 
+import json
 import sqlite3
+import uuid
 import threading
 import time
 from pathlib import Path
@@ -27,6 +29,22 @@ CREATE TABLE IF NOT EXISTS chunks (
     page INTEGER NOT NULL,
     text TEXT NOT NULL,
     PRIMARY KEY (doc_id, idx)
+);
+CREATE TABLE IF NOT EXISTS chats (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    created REAL NOT NULL,
+    updated REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS messages (
+    id TEXT PRIMARY KEY,
+    chat_id TEXT NOT NULL,
+    role TEXT NOT NULL,            -- user | assistant
+    text TEXT NOT NULL,
+    sources TEXT,                  -- JSON list (assistant only)
+    metrics TEXT,                  -- JSON object (assistant only)
+    created REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
@@ -72,10 +90,15 @@ class Store:
             rows = db.execute(f"SELECT {', '.join(DOC_FIELDS)} FROM documents ORDER BY added DESC").fetchall()
         return [dict(zip(DOC_FIELDS, r)) for r in rows]
 
-    def delete_document(self, doc_id: str) -> None:
+    def delete_document(self, doc_id: str) -> int:
+        """Delete a document with its chunks and its chats. Returns the number of chats deleted."""
         with self.lock, self._connect() as db:
+            chat_ids = [r[0] for r in db.execute("SELECT id FROM chats WHERE doc_id=?", (doc_id,))]
+            db.executemany("DELETE FROM messages WHERE chat_id=?", [(c,) for c in chat_ids])
+            db.execute("DELETE FROM chats WHERE doc_id=?", (doc_id,))
             db.execute("DELETE FROM chunks WHERE doc_id=?", (doc_id,))
             db.execute("DELETE FROM documents WHERE id=?", (doc_id,))
+        return len(chat_ids)
 
     # --- chunks ------------------------------------------------------------
     def save_chunks(self, doc_id: str, chunks: list[tuple[int, int, str]]) -> None:
@@ -88,6 +111,65 @@ class Store:
     def load_chunks(self, doc_id: str) -> list[tuple[int, int, str]]:
         with self._connect() as db:
             return db.execute("SELECT idx, page, text FROM chunks WHERE doc_id=? ORDER BY idx", (doc_id,)).fetchall()
+
+    # --- chats --------------------------------------------------------------
+    def create_chat(self, doc_id: str, title: str) -> str:
+        chat_id, now = uuid.uuid4().hex, time.time()
+        with self.lock, self._connect() as db:
+            db.execute("INSERT INTO chats (id, title, doc_id, created, updated) VALUES (?, ?, ?, ?, ?)",
+                       (chat_id, title, doc_id, now, now))
+        return chat_id
+
+    def add_message(self, chat_id: str, role: str, text: str,
+                    sources: list | None = None, metrics: dict | None = None, created: float | None = None) -> str:
+        msg_id, now = uuid.uuid4().hex, created or time.time()
+        with self.lock, self._connect() as db:
+            db.execute("INSERT INTO messages (id, chat_id, role, text, sources, metrics, created) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (msg_id, chat_id, role, text, json.dumps(sources) if sources is not None else None,
+                        json.dumps(metrics) if metrics is not None else None, now))
+            db.execute("UPDATE chats SET updated=? WHERE id=?", (now, chat_id))
+        return msg_id
+
+    def list_chats(self) -> list[dict]:
+        """Newest first, with the document name and the last answer as a preview."""
+        with self._connect() as db:
+            rows = db.execute("""
+                SELECT c.id, c.title, c.doc_id, d.name, c.updated,
+                       (SELECT text FROM messages m WHERE m.chat_id=c.id AND m.role='assistant'
+                        ORDER BY m.created DESC LIMIT 1)
+                FROM chats c LEFT JOIN documents d ON d.id=c.doc_id
+                ORDER BY c.updated DESC""").fetchall()
+        return [dict(zip(("id", "title", "doc_id", "doc_name", "updated", "preview"), r)) for r in rows]
+
+    def get_chat(self, chat_id: str) -> dict | None:
+        with self._connect() as db:
+            row = db.execute("SELECT id, title, doc_id, updated FROM chats WHERE id=?", (chat_id,)).fetchone()
+            if row is None:
+                return None
+            msgs = db.execute("SELECT id, role, text, sources, metrics, created FROM messages "
+                              "WHERE chat_id=? ORDER BY created", (chat_id,)).fetchall()
+        chat = dict(zip(("id", "title", "doc_id", "updated"), row))
+        chat["messages"] = [{"id": m[0], "role": m[1], "text": m[2],
+                             "sources": json.loads(m[3]) if m[3] else None,
+                             "metrics": json.loads(m[4]) if m[4] else None, "created": m[5]} for m in msgs]
+        return chat
+
+    def delete_chat(self, chat_id: str) -> bool:
+        with self.lock, self._connect() as db:
+            db.execute("DELETE FROM messages WHERE chat_id=?", (chat_id,))
+            return db.execute("DELETE FROM chats WHERE id=?", (chat_id,)).rowcount > 0
+
+    def recent_answers(self, limit: int = 20) -> list[dict]:
+        """Last answers with their question and timings (Performance screen)."""
+        with self._connect() as db:
+            rows = db.execute("""
+                SELECT a.created, a.metrics,
+                       (SELECT q.text FROM messages q WHERE q.chat_id=a.chat_id AND q.role='user'
+                        AND q.created<=a.created ORDER BY q.created DESC LIMIT 1)
+                FROM messages a WHERE a.role='assistant' AND a.metrics IS NOT NULL
+                ORDER BY a.created DESC LIMIT ?""", (limit,)).fetchall()
+        return [{"created": r[0], "question": r[2], **json.loads(r[1])} for r in rows]
 
     # --- settings ----------------------------------------------------------
     def get_setting(self, key: str, default: str | None = None) -> str | None:

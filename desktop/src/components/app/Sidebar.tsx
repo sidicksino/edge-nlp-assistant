@@ -1,7 +1,9 @@
-import { Activity, Boxes, FileText, House, MessageSquareText, Plus, Search, Settings, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { Activity, Boxes, FileText, House, MessageSquareText, Plus, Search, Settings, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { chats, models, user } from "@/data/sample";
-import { useBackend } from "@/lib/backend";
+import { user } from "@/data/sample";
+import { useData } from "@/lib/data";
+import { timeAgo } from "@/lib/format";
 import { BrandMark, StatusDot, type Page } from "./common";
 
 const NAV: { page: Page; label: string; icon: LucideIcon; shortcut: string }[] = [
@@ -21,7 +23,10 @@ type Props = {
 };
 
 export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Props) {
-  const active = models.find((m) => m.state === "active");
+  const { chats, deleteChat } = useData();
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  const shown = chats.filter((c) => c.title.toLowerCase().includes(query.toLowerCase()) || (c.doc_name ?? "").toLowerCase().includes(query.toLowerCase()));
 
   return (
     <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
@@ -45,11 +50,27 @@ export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Pro
           New chat
           <kbd className="ml-auto font-mono text-[10px] text-muted-foreground">⌘N</kbd>
         </button>
-        <button className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-[13px] text-muted-foreground transition hover:bg-sidebar-accent hover:text-foreground">
-          <Search className="size-4" />
-          Search
-          <kbd className="ml-auto font-mono text-[10px]">⌘K</kbd>
-        </button>
+        {searching ? (
+          <div className="flex h-9 items-center gap-2 rounded-lg border bg-surface px-3">
+            <Search className="size-4 shrink-0 text-muted-foreground" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && (setSearching(false), setQuery(""))}
+              placeholder="Search chats"
+              className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
+            />
+            <button onClick={() => (setSearching(false), setQuery(""))} aria-label="Close search" className="text-muted-foreground hover:text-foreground">
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ) : (
+          <button onClick={() => setSearching(true)} className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-[13px] text-muted-foreground transition hover:bg-sidebar-accent hover:text-foreground">
+            <Search className="size-4" />
+            Search chats
+          </button>
+        )}
       </div>
 
       <nav className="mt-3 space-y-0.5 px-3">
@@ -75,23 +96,37 @@ export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Pro
         Recent chats
       </div>
       <div className="thin-scroll mt-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
-        {chats.map((c) => (
-          <button
+        {shown.length === 0 && (
+          <div className="px-3 py-2 text-[12px] text-muted-foreground">{query ? "No chat matches." : "Your questions will appear here."}</div>
+        )}
+        {shown.map((c) => (
+          <div
             key={c.id}
-            onClick={() => onOpenChat(c.id)}
             className={cn(
-              "flex w-full flex-col rounded-lg px-3 py-1.5 text-left transition",
+              "group relative flex w-full rounded-lg transition",
               page === "workspace" && chatId === c.id ? "bg-sidebar-accent text-foreground" : "hover:bg-sidebar-accent",
             )}
           >
-            <span className="truncate text-[13px]">{c.title}</span>
-            <span className="truncate text-[11px] text-muted-foreground">{c.updated}</span>
-          </button>
+            <button onClick={() => onOpenChat(c.id)} className="flex min-w-0 flex-1 flex-col px-3 py-1.5 text-left">
+              <span className="truncate pr-5 text-[13px]">{c.title}</span>
+              <span className="truncate text-[11px] text-muted-foreground">
+                {timeAgo(c.updated)} · {c.doc_name ?? "deleted document"}
+              </span>
+            </button>
+            <button
+              onClick={() => deleteChat(c.id)}
+              title="Delete chat"
+              aria-label="Delete chat"
+              className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:bg-bad/15 hover:text-bad"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
         ))}
       </div>
 
       <div className="space-y-2 border-t border-sidebar-border p-3">
-        <EngineCard model={`${active?.name.replace("-Instruct", "")} · ${active?.bits}`} />
+        <EngineCard />
         <div className="flex items-center gap-1">
           <div className="flex min-w-0 flex-1 items-center gap-2 px-1">
             <div className="brand-gradient grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-black/80">
@@ -116,11 +151,16 @@ export function Sidebar({ page, chatId, onNavigate, onOpenChat, onNewChat }: Pro
 }
 
 /** Live status of the local AI engine (started by the app, Phase 5). */
-function EngineCard({ model }: { model: string }) {
-  const b = useBackend();
+function EngineCard() {
+  const { backend: b, loaded, aiReady, activeModel } = useData();
+  const model = activeModel ? `${activeModel.name.replace("-Instruct", "")} · ${activeModel.bits}` : "";
   const view = {
     starting: { tone: "warn", pulse: true, title: "Starting AI engine…", detail: "Takes a few seconds" },
-    ready: { tone: "good", pulse: true, title: "Ready · works offline", detail: model },
+    ready: !loaded
+      ? { tone: "warn", pulse: true, title: "Starting AI engine…", detail: "Loading your data" }
+      : aiReady
+        ? { tone: "good", pulse: true, title: "Ready · works offline", detail: model }
+        : { tone: "warn", pulse: false, title: "AI model needed", detail: "Download it in Models" },
     error: { tone: "bad", pulse: false, title: "AI engine problem", detail: b.status === "error" ? b.message : "" },
     preview: { tone: "idle", pulse: false, title: "Preview · no AI engine", detail: "Run the app to use the AI" },
   }[b.status] as { tone: "good" | "warn" | "bad" | "idle"; pulse: boolean; title: string; detail: string };

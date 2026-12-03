@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider, useTheme } from "@/lib/theme";
+import { DataProvider, useData } from "@/lib/data";
 import { Sidebar } from "@/components/app/Sidebar";
 import type { Page } from "@/components/app/common";
 import { Home } from "@/screens/Home";
@@ -15,13 +16,27 @@ const SHORTCUTS: Record<string, Page> = { "1": "home", "2": "workspace", "3": "l
 
 function Shell() {
   const { resolved } = useTheme();
+  const { docs, chats } = useData();
   const [page, setPage] = useState<Page>("home");
-  const [chatId, setChatId] = useState<string | null>("c1");
-  const [docId, setDocId] = useState("d1");
-  const [pending, setPending] = useState<string | null>(null);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [docId, setDocId] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ id: number; text: string } | null>(null);
+
+  // Always have a document selected when one is ready (the newest by default).
+  useEffect(() => {
+    const ready = docs.filter((d) => d.status === "indexed");
+    if (!ready.some((d) => d.id === docId)) setDocId(ready[0]?.id ?? null);
+  }, [docs, docId]);
 
   const newChat = () => {
     setChatId(null);
+    setPage("workspace");
+  };
+
+  const openChat = (id: string) => {
+    const c = chats.find((x) => x.id === id);
+    if (c) setDocId(c.doc_id);
+    setChatId(id);
     setPage("workspace");
   };
 
@@ -42,25 +57,21 @@ function Shell() {
 
   return (
     <div className="flex h-full">
-      <Sidebar
-        page={page}
-        chatId={chatId}
-        onNavigate={setPage}
-        onNewChat={newChat}
-        onOpenChat={(id) => {
-          setChatId(id);
-          setPage("workspace");
-        }}
-      />
+      <Sidebar page={page} chatId={chatId} onNavigate={setPage} onNewChat={newChat} onOpenChat={openChat} />
       <main className="relative min-w-0 flex-1 overflow-hidden">
         {page === "workspace" ? (
           <Workspace
             chatId={chatId}
+            onChatCreated={setChatId}
             docId={docId}
-            onDocChange={setDocId}
+            onDocChange={(id) => {
+              setDocId(id);
+              setChatId(null); // a chat is about one document
+            }}
             pendingQuestion={pending}
             onPendingConsumed={() => setPending(null)}
             onNewChat={newChat}
+            onNavigate={setPage}
           />
         ) : (
           <div className="thin-scroll h-full overflow-y-auto">
@@ -72,13 +83,10 @@ function Shell() {
                 onDocChange={setDocId}
                 onAsk={(q) => {
                   setChatId(null);
-                  setPending(q);
+                  setPending({ id: Date.now(), text: q });
                   setPage("workspace");
                 }}
-                onOpenChat={(id) => {
-                  setChatId(id);
-                  setPage("workspace");
-                }}
+                onOpenChat={openChat}
                 onNavigate={setPage}
               />
             )}
@@ -105,7 +113,9 @@ export default function App() {
   return (
     <ThemeProvider>
       <TooltipProvider>
-        <Shell />
+        <DataProvider>
+          <Shell />
+        </DataProvider>
       </TooltipProvider>
     </ThemeProvider>
   );

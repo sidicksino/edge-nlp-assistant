@@ -79,8 +79,8 @@ LLM and no user documents in the cloud.
 | 3 | Interface design: navigation, 6 screens with sample data, dark/light | ✅ 6 screens tested, dark + light, build passes (2026-12-03) |
 | 4 | FastAPI layer over `sino_edge/` | ✅ `scripts/test_api.py` 21/21; benchmark 10/10 and 9/10 through it (2026-12-03) |
 | 5 | Backend starts/stops with the app | ✅ starts with `tauri dev`; gone 1 s after even a forced kill (2026-12-03). Packaged backend: Phase 10 |
-| 6 | Screens connected to real AI | ask a question in the app, correct answer + sources |
-| 7 | Document library + model manager | import/delete PDFs, download/delete models with progress |
+| 6 | Screens connected to real AI | ✅ streamed answers + sources + timings, saved chats, Stop (2026-12-03) |
+| 7 | Document library + model manager | ✅ import/delete PDFs, download/cancel/switch/delete models; `test_api.py` 39/39 (2026-12-03). Download host: Phase 11 |
 | 8 | Offline test | full flow with Wi-Fi off |
 | 9 | Performance monitor + tuning | RAM, CPU, first token, tokens/s, search time shown live |
 | 10 | Packaging: DMG (Mac) + installer (Windows, via CI) | installs and runs on a clean Mac and on Sidick's Windows PC |

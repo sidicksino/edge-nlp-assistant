@@ -62,10 +62,14 @@ fn backend_command() -> Result<Command, String> {
         if !python.exists() {
             return Err(format!("Python not found at {}", python.display()));
         }
+        // Models live in the per-user folder, like the installed app. In development a
+        // "download" takes them from the project's models/ folder (a hard link: instant,
+        // no extra space, and deleting it in the app never touches the project files).
+        let models = root.join("models").canonicalize().map_err(|e| format!("models/ folder: {e}"))?;
         let mut cmd = Command::new(python);
         cmd.current_dir(&root)
-            .args(["-m", "backend", "--port", "0", "--watch-stdin", "--models-dir"])
-            .arg(root.join("models"));
+            .args(["-m", "backend", "--port", "0", "--watch-stdin", "--model-source"])
+            .arg(format!("file://{}", models.display()));
         Ok(cmd)
     } else {
         Err("The packaged AI engine is added in Phase 10.".into())

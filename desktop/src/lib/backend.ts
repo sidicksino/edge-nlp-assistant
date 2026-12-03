@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { AskEvent } from "@/lib/types";
 
 /**
  * Connection to the local AI engine (Python backend on 127.0.0.1).
@@ -76,4 +77,35 @@ export async function rawFetch(path: string, init: RequestInit = {}): Promise<Re
     throw new Error(message);
   }
   return res;
+}
+
+/**
+ * Ask a question; the answer arrives piece by piece (one JSON object per line).
+ * `onEvent` is called for each piece. Pass an AbortSignal to stop early.
+ */
+export async function askStream(
+  body: { doc_id: string; question: string; chat_id: string | null; k: number },
+  onEvent: (e: AskEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await rawFetch("/ask", {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json" },
+    signal,
+  });
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nl: number;
+    while ((nl = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (line) onEvent(JSON.parse(line) as AskEvent);
+    }
+  }
 }

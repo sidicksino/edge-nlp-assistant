@@ -1,22 +1,31 @@
-import { useState, type ReactNode } from "react";
-import { FolderOpen, Monitor, Moon, Sun } from "lucide-react";
-import { toast } from "sonner";
+import type { ReactNode } from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme, type ThemeChoice } from "@/lib/theme";
+import { useData } from "@/lib/data";
+import { setPrefs, usePrefs } from "@/lib/prefs";
 import { Switch } from "@/components/ui/switch";
-import { PageHeader, Panel, SampleBadge, StatusDot } from "@/components/app/common";
+import { PageHeader, Panel, StatusDot } from "@/components/app/common";
 
 export function Settings() {
   const { choice, setChoice } = useTheme();
-  const [model, setModel] = useState("Q4_K_M");
-  const [chunks, setChunks] = useState(3);
-  const [offline, setOffline] = useState(true);
-  const [sources, setSources] = useState(true);
-  const [launch, setLaunch] = useState(false);
+  const { models, activeModel, setActiveModel, storage, backend, aiReady } = useData();
+  const prefs = usePrefs();
+  const llms = models.filter((m) => m.kind === "llm");
+  const engine =
+    backend.status === "ready"
+      ? aiReady
+        ? { tone: "good" as const, text: "Running on 127.0.0.1 · works offline" }
+        : { tone: "warn" as const, text: "Running · AI model needed" }
+      : backend.status === "error"
+        ? { tone: "bad" as const, text: backend.message }
+        : backend.status === "starting"
+          ? { tone: "warn" as const, text: "Starting…" }
+          : { tone: "idle" as const, text: "Not running (browser preview)" };
 
   return (
     <div className="mx-auto max-w-[820px] px-10 py-10">
-      <PageHeader title="Settings" subtitle="Everything stays on this computer." actions={<SampleBadge />} />
+      <PageHeader title="Settings" subtitle="Everything stays on this computer." />
 
       <Section title="Appearance">
         <Row label="Theme" hint="Dark is the default">
@@ -34,10 +43,14 @@ export function Settings() {
 
       <Section title="AI model">
         <Row label="Language model" hint="Used for every answer">
-          <Segmented value={model} onChange={setModel} options={[{ value: "Q4_K_M", label: "4-bit · fastest" }, { value: "Q8_0", label: "8-bit" }]} />
+          <Segmented
+            value={activeModel?.id ?? "q4"}
+            onChange={(id) => id !== activeModel?.id && setActiveModel(id)}
+            options={llms.map((m) => ({ value: m.id, label: m.id === "q4" ? "4-bit · fastest" : "8-bit", disabled: !m.installed, title: m.installed ? undefined : "Download it in Models first" }))}
+          />
         </Row>
-        <Row label="Passages per answer" hint="More passages = more context, slower first word">
-          <Segmented value={chunks} onChange={setChunks} options={[3, 4, 5].map((n) => ({ value: n, label: String(n) }))} />
+        <Row label="Passages per answer" hint="3 = our tested setting. More passages = more context, slower first word">
+          <Segmented value={prefs.passages} onChange={(n) => setPrefs({ passages: n })} options={[3, 4, 5].map((n) => ({ value: n, label: String(n) }))} />
         </Row>
         <Row label="Search method" hint="Meaning (MiniLM) + exact words (BM25) — 100% on our test set">
           <span className="font-mono text-[12.5px] text-muted-foreground">Hybrid</span>
@@ -45,14 +58,11 @@ export function Settings() {
         <Row label="Creativity (temperature)" hint="Low keeps answers close to the document">
           <span className="font-mono text-[12.5px] text-muted-foreground">0.1</span>
         </Row>
-        <Row label="Show sources under answers">
-          <Switch checked={sources} onCheckedChange={setSources} />
-        </Row>
       </Section>
 
       <Section title="Privacy and offline">
-        <Row label="Offline mode" hint="Block every internet connection. Model downloads and updates are paused.">
-          <Switch checked={offline} onCheckedChange={setOffline} />
+        <Row label="Offline mode" hint="Pause model downloads. Questions and documents never need the internet anyway.">
+          <Switch checked={prefs.offline} onCheckedChange={(v) => setPrefs({ offline: v })} />
         </Row>
         <Row label="Data sent to the internet" hint="Documents, questions and answers never leave this computer">
           <span className="text-[12.5px] font-medium text-good">None</span>
@@ -60,17 +70,14 @@ export function Settings() {
       </Section>
 
       <Section title="Storage">
-        <PathRow label="Documents and index" path="~/Library/Application Support/SINO Edge/documents" />
-        <PathRow label="Models" path="~/Library/Application Support/SINO Edge/models" />
+        <PathRow label="Documents, index and chats" path={storage?.data_dir ?? "—"} />
+        <PathRow label="Models" path={storage?.models_dir ?? "—"} />
       </Section>
 
       <Section title="App">
-        <Row label="Open at login">
-          <Switch checked={launch} onCheckedChange={setLaunch} />
-        </Row>
         <Row label="AI engine" hint="Runs in the background, only reachable from this computer">
           <span className="flex items-center gap-2 text-[12.5px]">
-            <StatusDot tone="idle" /> Not connected yet (Phase 5)
+            <StatusDot tone={engine.tone} /> {engine.text}
           </span>
         </Row>
         <Row label="Version">
@@ -104,23 +111,32 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 function PathRow({ label, path }: { label: string; path: string }) {
   return (
-    <Row label={label} hint={path}>
-      <button onClick={() => toast("Folder picker arrives with the backend (Phase 7)")} className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] transition hover:bg-accent">
-        <FolderOpen className="size-3.5" /> Change
-      </button>
-    </Row>
+    <div className="px-5 py-3">
+      <div className="text-[13.5px]">{label}</div>
+      <div className="mt-0.5 font-mono text-[11.5px] break-all text-muted-foreground select-text">{path}</div>
+    </div>
   );
 }
 
-function Segmented<T extends string | number>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; icon?: ReactNode }[] }) {
+function Segmented<T extends string | number>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; icon?: ReactNode; disabled?: boolean; title?: string }[];
+}) {
   return (
     <div className="flex rounded-lg border bg-secondary/50 p-0.5">
       {options.map((o) => (
         <button
           key={String(o.value)}
           onClick={() => onChange(o.value)}
+          disabled={o.disabled}
+          title={o.title}
           className={cn(
-            "flex h-7 items-center gap-1.5 rounded-md px-3 text-[12.5px] transition",
+            "flex h-7 items-center gap-1.5 rounded-md px-3 text-[12.5px] transition disabled:opacity-40",
             value === o.value ? "bg-surface font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
           )}
         >

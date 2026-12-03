@@ -1,67 +1,34 @@
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent } from "react";
 import { CircleCheck, FileText, LoaderCircle, MessageSquareText, Search, Trash2, TriangleAlert, Upload } from "lucide-react";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { documents as initialDocs, type Doc } from "@/data/sample";
-import { PageHeader, Panel, SampleBadge } from "@/components/app/common";
+import { useData } from "@/lib/data";
+import { formatBytes, timeAgo } from "@/lib/format";
+import type { Doc } from "@/lib/types";
+import { PageHeader, Panel } from "@/components/app/common";
 
 type Filter = "all" | "indexed" | "indexing" | "failed";
 
 export function Library({ onAsk }: { onAsk: (docId: string) => void }) {
-  const [docs, setDocs] = useState<Doc[]>(initialDocs);
+  const { docs, loaded, importFiles, deleteDoc } = useData();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [dragging, setDragging] = useState(false);
+  const [confirming, setConfirming] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-
-  // Simulated indexing progress until the backend does the real work (Phase 7).
-  useEffect(() => {
-    const t = window.setInterval(() => {
-      setDocs((ds) =>
-        ds.map((d) => {
-          if (d.status !== "indexing") return d;
-          const p = Math.min(100, (d.progress ?? 0) + 4);
-          return p >= 100 ? { ...d, status: "indexed", progress: undefined, chunks: d.chunks || Math.round(d.pages * 6.6) } : { ...d, progress: p };
-        }),
-      );
-    }, 400);
-    return () => window.clearInterval(t);
-  }, []);
-
-  function addFiles(files: FileList | null) {
-    const pdfs = Array.from(files ?? []).filter((f) => f.name.toLowerCase().endsWith(".pdf"));
-    if (!pdfs.length) {
-      toast.error("Only PDF files can be imported");
-      return;
-    }
-    const added: Doc[] = pdfs.map((f) => ({
-      id: crypto.randomUUID(),
-      name: f.name,
-      pages: Math.max(1, Math.round(f.size / 140_000)),
-      chunks: 0,
-      sizeMb: +(f.size / 1e6).toFixed(1),
-      added: "Just now",
-      status: "indexing",
-      progress: 0,
-    }));
-    setDocs((d) => [...added, ...d]);
-    toast.success(`${added.length} PDF${added.length > 1 ? "s" : ""} added — indexing on this computer`);
-  }
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
     setDragging(false);
-    addFiles(e.dataTransfer.files);
-  }
-
-  function remove(id: string) {
-    const d = docs.find((x) => x.id === id);
-    setDocs((ds) => ds.filter((x) => x.id !== id));
-    toast(`Removed ${d?.name}`, { description: "The PDF and its index were deleted from this computer." });
+    importFiles(e.dataTransfer.files);
   }
 
   const shown = docs.filter((d) => (filter === "all" || d.status === filter) && d.name.toLowerCase().includes(query.toLowerCase()));
-  const counts = { all: docs.length, indexed: docs.filter((d) => d.status === "indexed").length, indexing: docs.filter((d) => d.status === "indexing").length, failed: docs.filter((d) => d.status === "failed").length };
+  const counts = {
+    all: docs.length,
+    indexed: docs.filter((d) => d.status === "indexed").length,
+    indexing: docs.filter((d) => d.status === "indexing").length,
+    failed: docs.filter((d) => d.status === "failed").length,
+  };
 
   return (
     <div className="mx-auto max-w-[1080px] px-10 py-10">
@@ -69,15 +36,22 @@ export function Library({ onAsk }: { onAsk: (docId: string) => void }) {
         title="Documents"
         subtitle="PDFs are read, split into passages and indexed on this computer. Nothing is uploaded."
         actions={
-          <>
-            <SampleBadge />
-            <button onClick={() => input.current?.click()} className="flex h-9 items-center gap-2 rounded-lg bg-foreground px-3.5 text-[13px] font-medium text-background transition hover:opacity-90">
-              <Upload className="size-4" /> Import PDF
-            </button>
-          </>
+          <button onClick={() => input.current?.click()} className="flex h-9 items-center gap-2 rounded-lg bg-foreground px-3.5 text-[13px] font-medium text-background transition hover:opacity-90">
+            <Upload className="size-4" /> Import PDF
+          </button>
         }
       />
-      <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => addFiles(e.target.files)} />
+      <input
+        ref={input}
+        type="file"
+        accept="application/pdf,.pdf"
+        multiple
+        hidden
+        onChange={(e) => {
+          if (e.target.files) importFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
 
       <div
         onDragOver={(e) => {
@@ -107,7 +81,7 @@ export function Library({ onAsk }: { onAsk: (docId: string) => void }) {
               onClick={() => setFilter(f)}
               className={cn("h-7 rounded-md px-3 text-[12.5px] capitalize transition", filter === f ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}
             >
-              {f === "all" ? "All" : f} <span className="ml-1 font-mono text-[11px] text-muted-foreground">{counts[f]}</span>
+              {f === "all" ? "All" : f === "indexed" ? "Ready" : f} <span className="ml-1 font-mono text-[11px] text-muted-foreground">{counts[f]}</span>
             </button>
           ))}
         </div>
@@ -123,42 +97,67 @@ export function Library({ onAsk }: { onAsk: (docId: string) => void }) {
       </div>
 
       <Panel className="mt-4 overflow-hidden">
-        <div className="grid grid-cols-[1fr_90px_90px_80px_120px_150px_88px] items-center border-b px-5 py-2.5 text-[11.5px] font-medium text-muted-foreground">
+        <div className="grid grid-cols-[1fr_80px_90px_90px_110px_150px_88px] items-center border-b px-5 py-2.5 text-[11.5px] font-medium text-muted-foreground">
           <span>Name</span>
           <span className="text-right">Pages</span>
-          <span className="text-right">Chunks</span>
+          <span className="text-right">Passages</span>
           <span className="text-right">Size</span>
           <span className="pl-6">Added</span>
           <span>Status</span>
           <span />
         </div>
-        {shown.length === 0 && <div className="px-5 py-10 text-center text-[13px] text-muted-foreground">No documents match.</div>}
+        {loaded && shown.length === 0 && (
+          <div className="px-5 py-10 text-center text-[13px] text-muted-foreground">{docs.length ? "No documents match." : "No documents yet. Import a PDF to start."}</div>
+        )}
         {shown.map((d) => (
-          <div key={d.id} className="group grid grid-cols-[1fr_90px_90px_80px_120px_150px_88px] items-center border-b px-5 py-3 last:border-b-0 hover:bg-accent/40">
+          <div key={d.id} className="group grid grid-cols-[1fr_80px_90px_90px_110px_150px_88px] items-center border-b px-5 py-3 last:border-b-0 hover:bg-accent/40">
             <div className="flex min-w-0 items-center gap-3">
               <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary">
                 <FileText className="size-4 text-muted-foreground" />
               </div>
-              <span className="truncate text-[13px]">{d.name}</span>
+              <div className="min-w-0">
+                <div className="truncate text-[13px]">{d.name}</div>
+                {d.status === "failed" && d.error && <div className="truncate text-[11.5px] text-bad">{d.error}</div>}
+              </div>
             </div>
-            <span className="text-right font-mono text-[12.5px] tabular-nums">{d.pages}</span>
+            <span className="text-right font-mono text-[12.5px] tabular-nums">{d.pages || "—"}</span>
             <span className="text-right font-mono text-[12.5px] tabular-nums">{d.chunks || "—"}</span>
-            <span className="text-right font-mono text-[12.5px] text-muted-foreground tabular-nums">{d.sizeMb} MB</span>
-            <span className="pl-6 text-[12.5px] text-muted-foreground">{d.added}</span>
+            <span className="text-right font-mono text-[12.5px] text-muted-foreground tabular-nums">{formatBytes(d.size_bytes)}</span>
+            <span className="pl-6 text-[12.5px] text-muted-foreground">{timeAgo(d.added)}</span>
             <StatusCell doc={d} />
-            <div className="flex justify-end gap-1 opacity-0 transition group-hover:opacity-100">
-              {d.status === "indexed" && (
-                <button onClick={() => onAsk(d.id)} title="Ask about this document" aria-label="Ask about this document" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <MessageSquareText className="size-4" />
-                </button>
+            <div className={cn("flex justify-end gap-1 transition", confirming === d.id ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
+              {confirming === d.id ? (
+                <>
+                  <button onClick={() => setConfirming(null)} className="h-8 rounded-lg px-2 text-[12px] text-muted-foreground hover:bg-accent">
+                    Keep
+                  </button>
+                  <button
+                    onClick={() => {
+                      setConfirming(null);
+                      deleteDoc(d.id);
+                    }}
+                    className="h-8 rounded-lg bg-bad/15 px-2 text-[12px] font-medium text-bad hover:bg-bad/25"
+                  >
+                    Delete
+                  </button>
+                </>
+              ) : (
+                <>
+                  {d.status === "indexed" && (
+                    <button onClick={() => onAsk(d.id)} title="Ask about this document" aria-label="Ask about this document" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+                      <MessageSquareText className="size-4" />
+                    </button>
+                  )}
+                  <button onClick={() => setConfirming(d.id)} title="Delete" aria-label="Delete" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-bad/15 hover:text-bad">
+                    <Trash2 className="size-4" />
+                  </button>
+                </>
               )}
-              <button onClick={() => remove(d.id)} title="Delete" aria-label="Delete" className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-bad/15 hover:text-bad">
-                <Trash2 className="size-4" />
-              </button>
             </div>
           </div>
         ))}
       </Panel>
+      <p className="mt-3 text-[11.5px] text-muted-foreground">Deleting a document also deletes its chats. Your original PDF file is never changed.</p>
     </div>
   );
 }
@@ -172,7 +171,7 @@ function StatusCell({ doc }: { doc: Doc }) {
     );
   if (doc.status === "failed")
     return (
-      <span className="flex items-center gap-1.5 text-[12.5px] text-bad" title={doc.error}>
+      <span className="flex items-center gap-1.5 text-[12.5px] text-bad" title={doc.error ?? ""}>
         <TriangleAlert className="size-3.5" /> Failed
       </span>
     );

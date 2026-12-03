@@ -5,10 +5,12 @@ made fresh at each launch and only the app knows it, so other programs on the
 computer cannot use the AI or read documents.
 """
 
+import asyncio
 import json
 import secrets
 import shutil
 import threading
+import time
 import uuid
 
 import psutil
@@ -27,6 +29,7 @@ ALLOWED_ORIGINS = ["http://localhost:1420", "tauri://localhost", "http://tauri.l
 
 class AskRequest(BaseModel):
     doc_id: str
+    chat_id: str | None = None  # None = start a new chat
     question: str = Field(min_length=1, max_length=2000)
     k: int = Field(default=3, ge=1, le=10)
 
@@ -78,22 +81,89 @@ def create_app(engine: Engine, token: str) -> FastAPI:
             raise HTTPException(404, "Document not found")
         return doc
 
-    @app.delete("/documents/{doc_id}", dependencies=auth, status_code=204)
+    @app.delete("/documents/{doc_id}", dependencies=auth)
     def delete_document(doc_id: str):
         if engine.store.get_document(doc_id) is None:
             raise HTTPException(404, "Document not found")
-        engine.delete_document(doc_id)
+        return {"deleted_chats": engine.delete_document(doc_id)}
 
     # --- questions (streamed, one JSON object per line) --------------------
     @app.post("/ask", dependencies=auth)
-    def ask(req: AskRequest):
+    async def ask(req: AskRequest):
         doc = engine.store.get_document(req.doc_id)
         if doc is None:
             raise HTTPException(404, "Document not found")
         if doc["status"] != "indexed":
             raise HTTPException(409, "This document is not ready yet")
-        lines = (json.dumps(e) + "\n" for e in engine.ask(req.doc_id, req.question, req.k))
-        return StreamingResponse(lines, media_type="application/x-ndjson")
+        if req.chat_id is None:
+            title = req.question if len(req.question) <= 60 else req.question[:57].rstrip() + "…"
+            chat_id = engine.store.create_chat(req.doc_id, title)
+        else:
+            chat = engine.store.get_chat(req.chat_id)
+            if chat is None:
+                raise HTTPException(404, "Chat not found")
+            if chat["doc_id"] != req.doc_id:
+                raise HTTPException(409, "This chat belongs to another document")
+            chat_id = req.chat_id
+        engine.store.add_message(chat_id, "user", req.question)
+
+        # The answer is generated in a worker thread and handed over through a queue.
+        # If the app stops listening (Stop button, window closed), `cancel` is set: the
+        # worker stops after the current word and always frees the model for the next question.
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+        cancel = threading.Event()
+
+        def produce():
+            sources, parts, finished, last_word_at = None, [], False, None
+            gen = engine.ask(req.doc_id, req.question, req.k)
+            try:
+                for e in gen:
+                    if cancel.is_set():
+                        break
+                    if e["type"] == "sources":
+                        sources = e["sources"]
+                    elif e["type"] == "token":
+                        parts.append(e["text"])
+                        last_word_at = time.time()
+                    elif e["type"] == "done":  # complete answer: save it with its sources and timings
+                        e["message_id"] = engine.store.add_message(chat_id, "assistant", e["text"], sources, e["metrics"])
+                        finished = True
+                    loop.call_soon_threadsafe(queue.put_nowait, e)
+            finally:
+                gen.close()  # leaves the model lock even when stopped early
+                if not finished and parts and cancel.is_set():  # stopped: keep what was shown
+                    engine.store.add_message(chat_id, "assistant", "".join(parts).strip() + " …", sources, None, last_word_at)
+                loop.call_soon_threadsafe(queue.put_nowait, None)
+
+        threading.Thread(target=produce, daemon=True).start()
+
+        async def stream():
+            try:
+                yield json.dumps({"type": "chat", "chat_id": chat_id}) + "\n"
+                while (e := await queue.get()) is not None:
+                    yield json.dumps(e) + "\n"
+            finally:
+                cancel.set()  # the app stopped listening, or the answer is complete
+
+        return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+    # --- chats -------------------------------------------------------------
+    @app.get("/chats", dependencies=auth)
+    def list_chats():
+        return engine.store.list_chats()
+
+    @app.get("/chats/{chat_id}", dependencies=auth)
+    def get_chat(chat_id: str):
+        chat = engine.store.get_chat(chat_id)
+        if chat is None:
+            raise HTTPException(404, "Chat not found")
+        return chat
+
+    @app.delete("/chats/{chat_id}", dependencies=auth, status_code=204)
+    def delete_chat(chat_id: str):
+        if not engine.store.delete_chat(chat_id):
+            raise HTTPException(404, "Chat not found")
 
     # --- models ------------------------------------------------------------
     @app.get("/models", dependencies=auth)
@@ -109,6 +179,39 @@ def create_app(engine: Engine, token: str) -> FastAPI:
         except (ValueError, FileNotFoundError) as e:
             raise HTTPException(409, str(e))
         return engine.models()
+
+    @app.post("/models/{model_id}/download", dependencies=auth, status_code=202)
+    def download_model(model_id: str):
+        try:
+            engine.start_download(model_id)
+        except KeyError:
+            raise HTTPException(404, "Unknown model")
+        except (ValueError, RuntimeError) as e:
+            raise HTTPException(409, str(e))
+        return engine.models()
+
+    @app.delete("/models/{model_id}/download", dependencies=auth)
+    def cancel_download(model_id: str):
+        engine.cancel_download(model_id)
+        return engine.models()
+
+    @app.delete("/models/{model_id}", dependencies=auth)
+    def delete_model(model_id: str):
+        try:
+            engine.delete_model(model_id)
+        except KeyError:
+            raise HTTPException(404, "Unknown model")
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+        return engine.models()
+
+    @app.get("/storage", dependencies=auth)
+    def storage():
+        return engine.storage()
+
+    @app.get("/answers", dependencies=auth)
+    def recent_answers(limit: int = 20):
+        return engine.store.recent_answers(limit)
 
     # --- live stats for the Performance screen -----------------------------
     @app.get("/stats", dependencies=auth)

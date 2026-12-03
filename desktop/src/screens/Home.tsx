@@ -1,10 +1,17 @@
 import type { ReactNode } from "react";
-import { ArrowRight, BookOpenText, Calculator, FileText, GitCompareArrows, Lightbulb, Upload, WifiOff, Zap, MemoryStick, Timer } from "lucide-react";
-import { chats, documents, models, suggestions, user } from "@/data/sample";
+import { ArrowRight, BookOpenText, Calculator, FileText, Lightbulb, ListChecks, Upload, WifiOff, Zap, MemoryStick, Timer } from "lucide-react";
+import { user } from "@/data/sample";
+import { useData } from "@/lib/data";
+import { BENCHMARK, formatBytes, timeAgo } from "@/lib/format";
 import { Composer } from "@/components/app/Composer";
-import { BrandMark, Panel, SampleBadge, SectionTitle, StatusDot, type Page } from "@/components/app/common";
+import { BrandMark, Panel, SectionTitle, StatusDot, type Page } from "@/components/app/common";
 
-const SUGGESTION_ICONS = { summary: BookOpenText, number: Calculator, explain: Lightbulb, compare: GitCompareArrows };
+const SUGGESTIONS = [
+  { icon: BookOpenText, label: "Summarize this document in 5 bullet points" },
+  { icon: Calculator, label: "What are the key numbers and dates?" },
+  { icon: Lightbulb, label: "Explain the main method in simple words" },
+  { icon: ListChecks, label: "What are the main conclusions?" },
+];
 
 function greeting() {
   const h = new Date().getHours();
@@ -12,7 +19,7 @@ function greeting() {
 }
 
 type Props = {
-  docId: string;
+  docId: string | null;
   onDocChange: (id: string) => void;
   onAsk: (q: string) => void;
   onOpenChat: (id: string) => void;
@@ -20,8 +27,10 @@ type Props = {
 };
 
 export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Props) {
-  const active = models.find((m) => m.state === "active")!;
-  const indexed = documents.filter((d) => d.status === "indexed");
+  const { docs, chats, activeModel, aiReady } = useData();
+  const indexed = docs.filter((d) => d.status === "indexed");
+  const bench = activeModel ? BENCHMARK[activeModel.quant] : undefined;
+  const canAsk = aiReady && !!docId;
 
   return (
     <div className="relative min-h-full">
@@ -40,31 +49,36 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
         </h1>
 
         <div className="mt-8">
-          <Composer large docId={docId} onDocChange={onDocChange} onSend={onAsk} />
+          <Composer large docId={docId} onDocChange={onDocChange} onSend={onAsk} disabled={!aiReady} />
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {suggestions.map((s) => {
-            const Icon = SUGGESTION_ICONS[s.icon];
-            return (
-              <button
-                key={s.label}
-                onClick={() => onAsk(s.label)}
-                className="flex h-8 items-center gap-2 rounded-full border bg-surface/70 px-3 text-[12.5px] text-foreground/90 backdrop-blur transition hover:border-brand/40 hover:bg-surface"
-              >
-                <Icon className="size-3.5 text-muted-foreground" />
-                {s.label}
-              </button>
-            );
-          })}
+          {SUGGESTIONS.map(({ icon: Icon, label }) => (
+            <button
+              key={label}
+              onClick={() => onAsk(label)}
+              disabled={!canAsk}
+              className="flex h-8 items-center gap-2 rounded-full border bg-surface/70 px-3 text-[12.5px] text-foreground/90 backdrop-blur transition hover:border-brand/40 hover:bg-surface disabled:opacity-50"
+            >
+              <Icon className="size-3.5 text-muted-foreground" />
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Device status */}
         <div className="mt-12 grid grid-cols-4 gap-3">
           <StatusTile icon={<WifiOff className="size-4" />} label="Internet" value="Not needed" tone="good" hint="All AI runs on this computer" />
-          <StatusTile icon={<Zap className="size-4" />} label="Model" value={`${active.quant} ready`} tone="good" hint={`Qwen 2.5 · ${active.sizeGb} GB`} />
-          <StatusTile icon={<MemoryStick className="size-4" />} label="Model memory" value={`${(active.memoryMb! / 1000).toFixed(2)} GB`} hint="CPU only · 8 threads" />
-          <StatusTile icon={<Timer className="size-4" />} label="Writing speed" value={`${active.speed} tok/s`} hint="Measured on this Mac" />
+          <StatusTile
+            icon={<Zap className="size-4" />}
+            label="Model"
+            value={aiReady ? `${activeModel?.quant} ready` : "Not downloaded"}
+            tone={aiReady ? "good" : "warn"}
+            hint={aiReady ? `Qwen 2.5 · ${formatBytes(activeModel!.size_bytes)}` : "Open Models to download"}
+            onClick={aiReady ? undefined : () => onNavigate("models")}
+          />
+          <StatusTile icon={<MemoryStick className="size-4" />} label="Model memory" value={bench ? `${(bench.memoryMb / 1000).toFixed(2)} GB` : "—"} hint="CPU only · 8 threads" />
+          <StatusTile icon={<Timer className="size-4" />} label="Writing speed" value={bench?.tokensPerS ? `${bench.tokensPerS} tok/s` : "—"} hint="Our benchmark on this Mac" />
         </div>
 
         <div className="mt-10 grid grid-cols-5 gap-6">
@@ -79,11 +93,18 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
               Recent conversations
             </SectionTitle>
             <div className="grid grid-cols-2 gap-3">
+              {chats.length === 0 && (
+                <div className="col-span-2 rounded-2xl border border-dashed p-6 text-center text-[12.5px] text-muted-foreground">
+                  No conversations yet. Ask your first question above.
+                </div>
+              )}
               {chats.slice(0, 4).map((c) => (
                 <button key={c.id} onClick={() => onOpenChat(c.id)} className="group rounded-2xl border bg-surface/70 p-4 text-left transition hover:border-brand/30 hover:bg-surface">
                   <div className="truncate text-[13.5px] font-medium">{c.title}</div>
-                  <div className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-muted-foreground">{c.preview}</div>
-                  <div className="mt-3 text-[11px] text-muted-foreground">{c.updated}</div>
+                  <div className="mt-1 line-clamp-2 min-h-[2.6em] text-[12.5px] leading-relaxed text-muted-foreground">{c.preview?.replace(/\*\*/g, "") ?? "…"}</div>
+                  <div className="mt-3 truncate text-[11px] text-muted-foreground">
+                    {timeAgo(c.updated)} · {c.doc_name ?? "deleted document"}
+                  </div>
                 </button>
               ))}
             </div>
@@ -100,7 +121,7 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
               Recent documents
             </SectionTitle>
             <Panel className="divide-y overflow-hidden">
-              {documents.slice(0, 4).map((d) => (
+              {docs.slice(0, 4).map((d) => (
                 <div key={d.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary">
                     <FileText className="size-4 text-muted-foreground" />
@@ -108,7 +129,7 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px]">{d.name}</div>
                     <div className="text-[11px] text-muted-foreground">
-                      {d.status === "indexing" ? `Indexing… ${d.progress}%` : `${d.pages} pages · ${d.chunks} chunks`}
+                      {d.status === "indexing" ? `Indexing… ${d.progress}%` : d.status === "failed" ? "Could not be indexed" : `${d.pages} pages · ${d.chunks} passages`}
                     </div>
                   </div>
                   <StatusDot tone={d.status === "indexed" ? "good" : d.status === "indexing" ? "warn" : "bad"} pulse={d.status === "indexing"} />
@@ -118,21 +139,21 @@ export function Home({ docId, onDocChange, onAsk, onOpenChat, onNavigate }: Prop
                 <Upload className="size-4" /> Import a PDF
               </button>
             </Panel>
-            <div className="mt-2 text-[11px] text-muted-foreground">{indexed.length} documents ready to answer questions</div>
+            <div className="mt-2 text-[11px] text-muted-foreground">
+              {indexed.length} document{indexed.length === 1 ? "" : "s"} ready to answer questions
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 flex justify-center">
-          <SampleBadge />
-        </div>
       </div>
     </div>
   );
 }
 
-function StatusTile({ icon, label, value, hint, tone }: { icon: ReactNode; label: string; value: string; hint: string; tone?: "good" }) {
+function StatusTile({ icon, label, value, hint, tone, onClick }: { icon: ReactNode; label: string; value: string; hint: string; tone?: "good" | "warn"; onClick?: () => void }) {
   return (
-    <Panel className="p-4">
+    <Panel className={onClick ? "cursor-pointer p-4 transition hover:border-brand/30" : "p-4"}>
+      <div onClick={onClick}>
       <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
         {icon}
         {label}
@@ -140,6 +161,7 @@ function StatusTile({ icon, label, value, hint, tone }: { icon: ReactNode; label
       </div>
       <div className="mt-2 text-[17px] font-medium tracking-tight">{value}</div>
       <div className="mt-0.5 text-[11.5px] text-muted-foreground">{hint}</div>
+      </div>
     </Panel>
   );
 }

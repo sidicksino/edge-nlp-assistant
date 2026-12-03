@@ -10,9 +10,13 @@ Only difference from Streamlit: MiniLM runs through llama.cpp (GGUF) instead of
 PyTorch, so the installer stays small. Same vectors (cosine 1.0000, D-23).
 """
 
+import os
+import shutil
 import threading
 import time
+import urllib.request
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 import numpy as np
 from llama_cpp import LLAMA_POOLING_TYPE_MEAN, Llama
@@ -61,9 +65,12 @@ class StoredRetriever(Retriever):
 
 
 class Engine:
-    def __init__(self, store: Store, data_dir: Path, models_dir: Path):
+    def __init__(self, store: Store, data_dir: Path, models_dir: Path, model_source: str | None = None):
         self.store = store
+        self.data_dir = data_dir
         self.models_dir = models_dir
+        self.model_source = model_source  # where models are downloaded from (https://... or file://...)
+        self.downloads: dict[str, dict] = {}  # model id -> {"done", "total", "error", "cancel"}
         self.docs_dir = data_dir / "documents"
         self.index_dir = data_dir / "index"
         self.docs_dir.mkdir(parents=True, exist_ok=True)
@@ -98,10 +105,96 @@ class Engine:
         out = []
         for m in MODELS:
             p = self.models_dir / m["file"]
-            out.append({**m, "installed": p.exists(), "size_bytes": p.stat().st_size if p.exists() else 0,
+            d = self.downloads.get(m["id"])
+            out.append({**m, "installed": p.exists(),
+                        "size_bytes": p.stat().st_size if p.exists() else m["size_bytes"],
                         "active": m["id"] == active,
-                        "loaded": m["id"] == self._llm_id or (m["kind"] == "embedding" and self._embedder is not None)})
+                        "loaded": m["id"] == self._llm_id or (m["kind"] == "embedding" and self._embedder is not None),
+                        "download": {"done": d["done"], "total": d["total"]} if d and not d["error"] else None,
+                        "download_error": d["error"] if d else None})
         return out
+
+    # --- model downloads ----------------------------------------------------
+    def start_download(self, model_id: str) -> None:
+        info = model_info(model_id)
+        if not self.model_source:
+            raise RuntimeError("Model downloads are not set up yet (Phase 11).")
+        if self.model_path(model_id).exists():
+            raise ValueError(f"{info['quant']} is already downloaded")
+        if model_id in self.downloads and not self.downloads[model_id]["error"]:
+            raise ValueError(f"{info['quant']} is already downloading")
+        self.downloads[model_id] = {"done": 0, "total": info["size_bytes"], "error": None,
+                                    "cancel": threading.Event()}
+        threading.Thread(target=self._download, args=(model_id,), daemon=True).start()
+
+    def cancel_download(self, model_id: str) -> None:
+        d = self.downloads.get(model_id)
+        if d and not d["error"]:
+            d["cancel"].set()
+
+    def _download(self, model_id: str) -> None:
+        """Download to <file>.part, check it is a GGUF file, then rename. Progress in self.downloads."""
+        info, state = model_info(model_id), self.downloads[model_id]
+        final = self.model_path(model_id)
+        part = final.with_name(final.name + ".part")
+        url = f"{self.model_source.rstrip('/')}/{info['file']}"
+        try:
+            if url.startswith("file://"):
+                src = Path(unquote(urlparse(url).path))
+                try:  # same disk: a hard link is instant and uses no extra space
+                    os.link(src, part)
+                    state["done"] = state["total"] = src.stat().st_size
+                except OSError:
+                    with open(src, "rb") as f:
+                        state["total"] = src.stat().st_size
+                        self._copy(f, part, state)
+            else:
+                req = urllib.request.Request(url, headers={"User-Agent": "SINO-Edge"})
+                with urllib.request.urlopen(req, timeout=30) as res:
+                    state["total"] = int(res.headers.get("Content-Length") or info["size_bytes"])
+                    self._copy(res, part, state)
+            if state["cancel"].is_set():
+                raise InterruptedError("Download cancelled")
+            with open(part, "rb") as f:
+                if f.read(4) != b"GGUF":
+                    raise ValueError("The downloaded file is not a GGUF model")
+            os.replace(part, final)
+            del self.downloads[model_id]
+        except Exception as e:
+            part.unlink(missing_ok=True)
+            if isinstance(e, InterruptedError):
+                self.downloads.pop(model_id, None)  # cancelled by the user: no error to show
+            else:
+                state["error"] = str(e) or type(e).__name__
+
+    @staticmethod
+    def _copy(src, dest: Path, state: dict) -> None:
+        with open(dest, "wb") as out:
+            while not state["cancel"].is_set():
+                block = src.read(1 << 20)  # 1 MB at a time
+                if not block:
+                    break
+                out.write(block)
+                state["done"] += len(block)
+
+    def delete_model(self, model_id: str) -> None:
+        info = model_info(model_id)
+        if info["kind"] == "embedding":
+            raise ValueError("The search model is required and cannot be deleted")
+        if model_id == self.active_llm_id():
+            raise ValueError("This model is in use. Switch to another model first.")
+        self.model_path(model_id).unlink(missing_ok=True)
+        self.downloads.pop(model_id, None)
+
+    # --- storage -------------------------------------------------------------
+    def storage(self) -> dict:
+        def size(folder: Path) -> int:
+            return sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()) if folder.exists() else 0
+
+        return {"models_bytes": sum(m["size_bytes"] for m in self.models() if m["installed"]),
+                "documents_bytes": size(self.docs_dir) + size(self.index_dir) + (self.data_dir / "sino.db").stat().st_size,
+                "free_bytes": shutil.disk_usage(self.data_dir).free,
+                "data_dir": str(self.data_dir), "models_dir": str(self.models_dir)}
 
     def embedder(self) -> GGUFEmbedder:
         with self._embedder_lock:
@@ -155,11 +248,12 @@ class Engine:
             if self.store.get_document(doc_id) is not None:
                 self.store.update_document(doc_id, status="failed", error=str(e) or type(e).__name__)
 
-    def delete_document(self, doc_id: str) -> None:
-        self.store.delete_document(doc_id)
+    def delete_document(self, doc_id: str) -> int:
+        chats = self.store.delete_document(doc_id)
         self._retrievers.pop(doc_id, None)
         for p in (self.pdf_path(doc_id), self.npy_path(doc_id)):
             p.unlink(missing_ok=True)
+        return chats
 
     def retriever(self, doc_id: str) -> StoredRetriever:
         if doc_id not in self._retrievers:
