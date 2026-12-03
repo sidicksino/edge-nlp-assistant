@@ -800,3 +800,18 @@ Checked in the browser at desktop width in light and dark, and on a phone (375 p
 ## Version 0.1.2
 
 v0.1.1 was already tagged, so this release is 0.1.2. The version was changed in `backend/__init__.py`, `package.json`, `tauri.conf.json` and `Cargo.toml`, and in the app's own entry of the two lock files. `test_api.py` 44/44 after the change.
+
+## README rewritten for GitHub
+
+The old README still said "no code or models have been built yet". It now shows the finished project:
+- centered header with the icon, badges and download links;
+- the main screenshot, which switches light or dark with the reader's GitHub theme (`<picture>`);
+- a feature table;
+- a 2×2 gallery of Home, Library, Models and Performance;
+- a Mermaid diagram of the RAG pipeline;
+- the benchmark from `results.csv` (Q4_K_M: 3× smaller than F16, 58% less memory, 2.2× faster, 10/10 correct);
+- install notes for the unsigned installers;
+- run-from-source steps for the dashboard and the desktop app;
+- the project tree, the test table, the docs and the licenses.
+
+All 21 local image and file links were checked to exist and none of them is git-ignored.
