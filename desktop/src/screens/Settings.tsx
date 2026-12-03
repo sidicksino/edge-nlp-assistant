@@ -62,7 +62,7 @@ export function Settings() {
       <PageHeader title="Settings" subtitle="Everything stays on this computer." />
 
       <Section title="Appearance">
-        <Row label="Theme" hint="Dark is the default">
+        <Row label="Theme" hint="Light is the default">
           <Segmented<ThemeChoice>
             value={choice}
             onChange={setChoice}

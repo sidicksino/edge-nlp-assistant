@@ -9,19 +9,21 @@ type ThemeState = {
 };
 
 const ThemeContext = createContext<ThemeState | null>(null);
-const STORAGE_KEY = "sino-edge-theme";
+// "-choice": saved only when the user picks a theme in Settings. (Until 0.1.0 the old key
+// "sino-edge-theme" was saved at every launch, so it cannot tell a real choice from the old default.)
+const STORAGE_KEY = "sino-edge-theme-choice";
 
 function systemTheme(): "dark" | "light" {
   return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
-/** Dark is the default; the choice is remembered between launches. */
+/** Light is the default; a theme picked in Settings is remembered between launches. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoice] = useState<ThemeChoice>(
     () =>
       ((import.meta.env.DEV && new URLSearchParams(window.location.search).get("theme")) as ThemeChoice | null) ??
       (localStorage.getItem(STORAGE_KEY) as ThemeChoice | null) ??
-      "dark",
+      "light",
   );
   const [system, setSystem] = useState(systemTheme);
 
@@ -37,11 +39,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", resolved === "dark");
     document.documentElement.style.colorScheme = resolved;
-    localStorage.setItem(STORAGE_KEY, choice);
-  }, [choice, resolved]);
+  }, [resolved]);
+
+  const choose = (c: ThemeChoice) => {
+    localStorage.setItem(STORAGE_KEY, c);
+    localStorage.removeItem("sino-edge-theme"); // old key, no longer used
+    setChoice(c);
+  };
 
   return (
-    <ThemeContext.Provider value={{ choice, resolved, setChoice }}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={{ choice, resolved, setChoice: choose }}>{children}</ThemeContext.Provider>
   );
 }
 

@@ -10,10 +10,11 @@
   <meta property="og:description" content="Answers with page numbers, from an AI model that runs on your own computer. Free for Mac and Windows." />
   <meta property="og:image" content="/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="theme-color" content="#08090b" />
+  <meta name="theme-color" content="#f7f7f9" />
+  <script src="/theme.js"></script>
   <link rel="icon" type="image/png" href="/assets/icon.png" />
   <link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/assets/screens/workspace.webp" as="image" />
+  <link rel="preload" href="/assets/screens/workspace-light.webp" as="image" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -33,6 +34,10 @@
         <a href="#privacy">Privacy</a>
         <a href="#faq">FAQ</a>
       </nav>
+      <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch to dark mode" title="Switch theme">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
       <a class="btn btn-light btn-sm" href="#download">Download <span aria-hidden="true">↓</span></a>
     </div>
   </header>
@@ -63,10 +68,10 @@
         <div class="glow" aria-hidden="true"></div>
         <figure class="frame tilt">
           <div class="frame-bar"><i></i><i></i><i></i><span>SINO Edge</span></div>
-          <img src="/assets/screens/workspace.webp" width="2880" height="1800" alt="SINO Edge answering questions about a research paper, with the source passages and page numbers on the right" />
+          <img data-screen="workspace" src="/assets/screens/workspace-light.webp" width="2880" height="1800" alt="SINO Edge answering questions about a research paper, with the source passages and page numbers on the right" />
         </figure>
         <!-- Floating callouts (real values from this screenshot) -->
-        <div class="float f1" aria-hidden="true"><span class="k">first word</span><span class="v">1.31 s</span></div>
+        <div class="float f1" aria-hidden="true"><span class="k">first word</span><span class="v">≈ 1.4 s</span></div>
         <div class="float f2" aria-hidden="true"><span class="k">sources</span><span class="v">p. 5 · 7 · 15</span></div>
         <div class="float f3" aria-hidden="true"><span class="live"></span><span class="v">0 connections</span></div>
       </div>
@@ -105,7 +110,7 @@
         </div>
         <figure class="frame tour-frame">
           <div class="frame-bar"><i></i><i></i><i></i><span id="tour-title">AI Workspace</span></div>
-          <img id="tour-img" src="/assets/screens/workspace.webp" width="2880" height="1800" loading="lazy" alt="AI Workspace screen" />
+          <img id="tour-img" data-screen="workspace" src="/assets/screens/workspace-light.webp" width="2880" height="1800" loading="lazy" alt="AI Workspace screen" />
         </figure>
       </div>
     </section>
@@ -123,7 +128,7 @@
             <h3>Answers you can check</h3>
             <p>Every answer lists the passages and page numbers it came from. Open the sources panel and read the original text next to the answer.</p>
           </div>
-          <div class="crop crop-sources"><img src="/assets/screens/workspace.webp" loading="lazy" alt="Sources panel showing three passages with page numbers" /></div>
+          <div class="crop crop-sources"><img data-screen="workspace" src="/assets/screens/workspace-light.webp" alt="Sources panel showing three passages with page numbers" /></div>
         </article>
 
         <article class="tile t-offline reveal">
@@ -143,7 +148,7 @@
             <h3>See the AI work</h3>
             <p>Live memory and CPU charts, time to first word, writing speed and search time for every answer.</p>
           </div>
-          <div class="crop crop-perf"><img src="/assets/screens/performance.webp" loading="lazy" alt="Performance screen with a CPU chart spiking for each answer" /></div>
+          <div class="crop crop-perf"><img data-screen="performance" src="/assets/screens/performance-light.webp" alt="Performance screen with a CPU chart spiking for each answer" /></div>
         </article>
 
         <article class="tile t-model reveal">
@@ -172,10 +177,10 @@
 
         <article class="tile t-theme reveal">
           <div class="tile-copy">
-            <h3>Light or dark</h3>
-            <p>A quiet interface that follows your system, or your taste.</p>
+            <h3 id="theme-tile-title">Dark mode too</h3>
+            <p>A quiet interface in light or dark. It follows your system, or your taste.</p>
           </div>
-          <div class="crop crop-light"><img src="/assets/screens/workspace-light.webp" alt="The AI Workspace in light mode" /></div>
+          <div class="crop crop-light"><img data-screen-opposite="workspace" src="/assets/screens/workspace.webp" alt="The AI Workspace in the other theme" /></div>
         </article>
       </div>
     </section>

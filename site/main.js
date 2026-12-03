@@ -9,6 +9,31 @@ const OS = {
   windows: { file: "SINO-Edge-Windows-x64-setup.exe", label: "Download for Windows", sub: "Windows 10 / 11", icon: "win" },
 };
 
+// ---------- Light / dark theme (light is the default; see theme.js) ----------
+const root = document.documentElement;
+const theme = () => (root.dataset.theme === "dark" ? "dark" : "light");
+const shot = (name, t = theme()) => `/assets/screens/${name}${t === "light" ? "-light" : ""}.webp`;
+
+function applyTheme() {
+  const t = theme();
+  const other = t === "light" ? "dark" : "light";
+  document.querySelectorAll("img[data-screen]").forEach((img) => (img.src = shot(img.dataset.screen, t)));
+  document.querySelectorAll("img[data-screen-opposite]").forEach((img) => (img.src = shot(img.dataset.screenOpposite, other)));
+  const title = document.getElementById("theme-tile-title");
+  if (title) title.textContent = t === "light" ? "Dark mode too" : "Light mode too";
+  const btn = document.getElementById("theme-btn");
+  btn.setAttribute("aria-label", t === "light" ? "Switch to dark mode" : "Switch to light mode");
+  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#f7f7f9" : "#08090b";
+}
+document.getElementById("theme-btn").addEventListener("click", () => {
+  root.classList.add("theming");
+  root.dataset.theme = theme() === "light" ? "dark" : "light";
+  try { localStorage.setItem("sino-site-theme", root.dataset.theme); } catch (e) {}
+  applyTheme();
+  setTimeout(() => root.classList.remove("theming"), 350);
+});
+applyTheme();
+
 // ---------- Download buttons: visitor's system first ----------
 const platform = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent).toLowerCase();
 const first = platform.includes("win") ? "windows" : "mac";
@@ -100,8 +125,9 @@ function show(i) {
   });
   img.classList.add("fading");
   const next = new Image();
-  next.src = `/assets/screens/${tab.dataset.shot}.webp`;
+  next.src = shot(tab.dataset.shot);
   next.onload = () => {
+    img.dataset.screen = tab.dataset.shot; // so a theme change keeps the same screen
     img.src = next.src;
     img.alt = `${tab.querySelector("b").textContent} screen`;
     title.textContent = tab.querySelector("b").textContent;
@@ -130,7 +156,7 @@ new IntersectionObserver(([e]) => (e.isIntersecting ? autoplay() : clearInterval
   document.querySelector(".tour"),
 );
 // Preload the other screenshots once the page is idle.
-(window.requestIdleCallback || setTimeout)(() => tabs.forEach((t) => (new Image().src = `/assets/screens/${t.dataset.shot}.webp`)));
+(window.requestIdleCallback || setTimeout)(() => tabs.forEach((t) => (new Image().src = shot(t.dataset.shot))));
 
 // ---------- Tiles: soft light that follows the pointer ----------
 document.querySelectorAll(".tile").forEach((tile) =>

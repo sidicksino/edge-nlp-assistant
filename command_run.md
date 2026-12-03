@@ -578,3 +578,41 @@ Hero with the real Workspace screenshot (tilts flat as you scroll) and live badg
 Still no tracking, no outside fonts or scripts (only the GitHub API for the version number). Mac (Apple) and Windows buttons link to `releases/latest/download/…`.
 
 **Checked (Claude):** full-page captures at 1440 px and 390 px (phone), tour tabs, OS detection, download links, no console errors (the only 404 is the version lookup: no release yet). Preview of the whole page: `docs/landing-page-preview.jpg`.
+
+---
+
+## Landing page: light mode (default) + dark mode switch (2026-12-03)
+
+Sidick deployed the site: **https://sino-edge.vercel.app/** (the same address the app's "Check for updates" already uses, `backend/paths.py` `WEBSITE`, so the app needs no change). Request: add a light mode and make it the default.
+
+### What changed (Claude)
+
+- **Light-mode screenshots** of the 6 screens, same real content as the dark set (all 5 answers checked correct, e.g. "3.5 days", "Adam", "8 heads"), captured the same way (headless Chrome over the DevTools protocol, 2x, Performance captured while 4 answers were written) → `site/assets/screens/*-light.webp`.
+- **Theme:** `site/style.css` colors are now variables: light by default, dark under `[data-theme="dark"]`. `site/theme.js` (loaded in the page head) applies the saved choice before the page is drawn, so there is no flash. A sun/moon button in the menu bar switches and remembers the choice (`localStorage`).
+- Screenshots follow the theme (light screenshots on the light page, dark on the dark page); the "Dark mode too / Light mode too" tile always shows the **other** theme.
+
+### Checked (Claude)
+
+Full-page captures: light at 1440 px and 390 px (phone), dark via the switch. Found and fixed: in dark mode the performance tile kept the light picture (a lazy-loaded image off screen did not reload); that image now loads at once. Previews: `docs/landing-page-preview.jpg` (light) and `docs/landing-page-preview-dark.jpg`.
+
+---
+
+## Desktop app: light mode is now the default (2026-12-03)
+
+Sidick: "Yes, light too" (the app should open in light mode, like the website).
+
+### What changed (Claude)
+
+- `desktop/index.html` (theme applied before the first paint) and `desktop/src/lib/theme.tsx`: default **light** instead of dark. Settings hint: "Light is the default".
+- The theme is now saved **only when the user picks one** in Settings, under a new name `sino-edge-theme-choice`. Before, the app saved "dark" at every launch, so it could not tell a real choice from the old default; installed copies would have stayed dark. The old key is removed when a theme is picked.
+
+### Checked in the browser (Claude)
+
+| Case | Result |
+|---|---|
+| Old install with `sino-edge-theme = dark` saved | opens **light** ✅, nothing saved at launch ✅ |
+| Pick Dark in Settings | dark ✅, saved as `dark` ✅, old key removed ✅ |
+| Restart after picking Dark | still dark (pre-paint script uses the choice) ✅ |
+| Pick Light again | light ✅ |
+
+`npm run build` ✅.

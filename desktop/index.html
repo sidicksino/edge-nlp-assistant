@@ -6,9 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SINO Edge</title>
     <script>
-      // Apply the saved theme before the first paint (no light flash at start-up).
+      // Apply the theme before the first paint (no flash at start-up). Light is the default;
+      // a choice made in Settings is saved under "sino-edge-theme-choice".
       (function () {
-        var c = localStorage.getItem("sino-edge-theme") || "dark";
+        var c = localStorage.getItem("sino-edge-theme-choice") || "light";
         var dark = c === "dark" || (c === "system" && !matchMedia("(prefers-color-scheme: light)").matches);
         if (dark) document.documentElement.classList.add("dark");
         document.documentElement.style.colorScheme = dark ? "dark" : "light";
