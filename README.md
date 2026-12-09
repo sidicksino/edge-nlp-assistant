@@ -53,6 +53,7 @@ Most document chat tools upload your files to someone else's server. SINO Edge k
 | 📄 **Answers with sources** | Every answer lists the passages it used, with page numbers for a PDF and part numbers for Word and text files. |
 | 🔗 **Keeps links** | If your CV or report has links, ask for them and they come back clickable. |
 | 📚 **PDF, Word and text** | Import `.pdf`, `.docx`, `.txt` and `.md` files. |
+| 🎤 **Ask with your voice** | Click the microphone and speak in English: your words appear in the box as you talk. Speech is turned into text on your computer (Whisper, 57 MB), never sent online. |
 | ⚡ **Fast on a normal laptop** | The 4-bit model is about 1 GB and writes about 70 tokens (word pieces) per second on a laptop CPU. No graphics card needed. |
 | 🌗 **Light and dark** | A clean interface in both themes. It greets you by name. |
 | 🆓 **Free** | No account, no subscription, no tracking. |
@@ -137,6 +138,7 @@ We started from the original models on Hugging Face, converted them to GGUF and 
 | Qwen2.5-1.5B-Instruct, **4-bit Q4_K_M** (default) | Writes the answers | [Qwen/Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Alibaba, Apache 2.0) | [qwen2.5-1.5b-instruct-q4_k_m.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf) | 0.99 GB |
 | Qwen2.5-1.5B-Instruct, **8-bit Q8_0** | Writes the answers (optional) | same as above | [qwen2.5-1.5b-instruct-q8_0.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/qwen2.5-1.5b-instruct-q8_0.gguf) | 1.65 GB |
 | all-MiniLM-L6-v2, **GGUF F32** | Meaning search (embeddings) | [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0) | [all-minilm-l6-v2-f32.gguf](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/all-minilm-l6-v2-f32.gguf) | 91 MB |
+| Whisper base.en, **ggml Q5_1** | Voice questions (speech to text, optional) | [openai/whisper-base.en](https://huggingface.co/openai/whisper-base.en) (MIT), converted by [whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) | [ggml-base.en-q5_1.bin](https://huggingface.co/sidicksino/sino-edge-models/resolve/main/ggml-base.en-q5_1.bin) | 57 MB |
 
 The 16-bit F16 file (3.09 GB) is not published: it had the same accuracy as 4-bit at 3× the size. On a Mac the downloaded models are kept in `~/Library/Application Support/SINO Edge/models/`.
 

@@ -935,3 +935,16 @@ Window preview, 7.5 s spoken question: text at 1.7 s "What Optimizer was used?",
 ### Simpler recording look (2026-12-09)
 
 `Composer.tsx`: removed the "0:03 · Listening…" label. While recording there is only the red stop button, with a soft ring that follows the voice; the time shows in its tooltip. Live text in the box is unchanged. `tsc` OK.
+
+## Version 0.2.0: voice questions (2026-12-09)
+
+Sidick decided to release voice before the presentation. Voice model uploaded to Hugging Face (commit 0ae91ad; size 59,721,011 and sha256 match). Version 0.2.0 in `backend/__init__.py`, `desktop/package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`. README: voice in "Why SINO Edge" and Whisper in the model table.
+
+```bash
+.venv/bin/python scripts/test_api.py                          # All 52 checks passed
+cd desktop && npx tsc --noEmit                               # OK
+.venv/bin/python packaging/build_backend.py                  # 114 MB, version 0.2.0, voice works in the package
+cd desktop/src-tauri && cargo build --release --locked --offline   # OK
+```
+Fresh install, packaged engine, real Hugging Face: voice model downloaded and checked in 16 s, spoken question → text in 0.23 s.
+Not tested here: Windows (the GitHub build runs the voice check on Windows; if whisper.cpp does not load there, the build fails and nothing is published).
