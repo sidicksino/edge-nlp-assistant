@@ -6,7 +6,7 @@ Starts `python -m backend --watch-stdin` with an EMPTY temporary data folder (li
 first launch), and a local web server that plays the role of the model download
 site (serving our own models/ folder; nothing goes to the internet). Then checks:
 token, model downloads with progress / cancel, import PDF + indexing, streamed
-answers saved as chats, model switch and delete rules, storage, delete, and that
+answers saved as chats, model switch and delete rules, voice questions, storage, delete, and that
 closing stdin (= the app closing) stops the backend.
 Uses only the Python standard library to talk to it, like any outside client.
 """
@@ -30,6 +30,26 @@ QUESTION, KEYWORD = "What optimizer was used to train the Transformer?", "adam"
 QUESTION2, KEYWORD2 = "How many days did it take to train the big model?", "3.5"
 
 passed = 0
+
+
+def silence(seconds: float, rate: int = 16000) -> bytes:
+    import io, wave
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(rate)
+        w.writeframes(bytes(2 * int(seconds * rate)))
+    return buf.getvalue()
+
+
+def speech_wav(text: str, folder) -> bytes | None:
+    """A spoken question as 44.1 kHz WAV (the server converts it), with macOS's `say`."""
+    out = Path(folder, "q.wav")
+    try:
+        subprocess.run(["say", "-o", str(out), "--file-format=WAVE", "--data-format=LEI16@44100", text],
+                       check=True, capture_output=True, timeout=30)
+        return out.read_bytes()
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
@@ -223,6 +243,30 @@ with tempfile.TemporaryDirectory() as data_dir:
           request("PUT", "/models/active", TOKEN, {"id": "q8"}).status == 409)
     check("deleting the model in use is refused", request("DELETE", "/models/q4", TOKEN).status == 409)
     check("deleting the search model is refused", request("DELETE", "/models/emb", TOKEN).status == 409)
+
+    # --- voice questions (v0.2): Whisper base.en through whisper.cpp ---------------
+    def voice_upload(data: bytes):
+        boundary = uuid.uuid4().hex
+        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"q.wav\"\r\n"
+                "Content-Type: audio/wav\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+        return request("POST", "/transcribe", TOKEN, body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+
+    spoken = speech_wav("How many days did it take to train the big model?", data_dir)
+    check("voice before its model is downloaded: asks to download it", voice_upload(spoken or silence(1)).status == 409)
+    check("start download stt (voice)", request("POST", "/models/stt/download", TOKEN).status == 202)
+    while (m := next(x for x in get("/models") if x["id"] == "stt"))["download"]:
+        time.sleep(0.05)
+    check("stt downloaded (ggml file, checksum verified)", m["installed"] and not m["download_error"], m["download_error"] or "")
+    check("a recording that is not a WAV is refused", voice_upload(b"not audio").status == 400)
+    check("a too-short recording is refused", voice_upload(silence(0.1)).status == 400)
+    res = voice_upload(silence(1.5))
+    check("silence gives no words (not '[BLANK_AUDIO]')", res.status == 200 and json.load(res)["text"] == "")
+    if spoken:  # macOS: a question spoken by the built-in voice
+        out = json.load(voice_upload(spoken))
+        check("spoken question turned into text", "train the big model" in out["text"].lower(),
+              f"{out['text']!r} in {out['seconds']} s")
+    check("deleting the voice model is allowed", request("DELETE", "/models/stt", TOKEN).status == 200
+          and not next(x for x in get("/models") if x["id"] == "stt")["installed"])
 
     storage = get("/storage")
     check("storage", storage["models_bytes"] > 1e9 and storage["documents_bytes"] > 2e6 and storage["free_bytes"] > 0,

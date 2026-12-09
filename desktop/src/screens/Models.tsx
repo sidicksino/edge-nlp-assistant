@@ -11,6 +11,7 @@ const NOTES: Record<string, string> = {
   q4: "Recommended · smallest and fastest",
   q8: "Closer to the original, needs more memory",
   emb: "Required · finds the passages that match a question",
+  stt: "Optional · turns your spoken question into text, offline",
 };
 
 export function Models() {
@@ -73,7 +74,14 @@ export function Models() {
         <SectionTitle>Helper models</SectionTitle>
         <div className="grid grid-cols-2 gap-4">
           {helpers.map((m) => (
-            <ModelCard key={m.id} m={m} offline={offline} onDownload={() => downloadModel(m.id)} onCancel={() => cancelDownload(m.id)} />
+            <ModelCard
+              key={m.id}
+              m={m}
+              offline={offline}
+              onDownload={() => downloadModel(m.id)}
+              onCancel={() => cancelDownload(m.id)}
+              onDelete={m.kind === "speech" ? () => deleteModel(m.id) : undefined}
+            />
           ))}
         </div>
       </div>
@@ -99,6 +107,7 @@ type CardProps = { m: Model; offline: boolean; onDownload?: () => void; onCancel
 function ModelCard({ m, offline, onDownload, onCancel, onActivate, onDelete }: CardProps) {
   const [confirm, setConfirm] = useState(false);
   const isLlm = m.kind === "llm";
+  const isVoice = m.kind === "speech";
   const bench = BENCHMARK[m.quant];
   const inUse = m.active && m.installed;
   const pct = m.download ? Math.floor((m.download.done / Math.max(1, m.download.total)) * 100) : 0;
@@ -120,7 +129,11 @@ function ModelCard({ m, offline, onDownload, onCancel, onActivate, onDelete }: C
         <Spec label="Quantization" value={m.quant} sub={m.bits} />
         <Spec label="File size" value={formatBytes(m.size_bytes)} />
         <Spec label="Memory" value={bench ? `${(bench.memoryMb / 1000).toFixed(2)} GB` : "—"} />
-        <Spec label={isLlm ? "Writing" : "Vectors"} value={isLlm ? `${bench?.tokensPerS ?? "—"} tok/s` : "384-dim"} />
+        <Spec
+          label={isLlm ? "Writing" : isVoice ? "Speed" : "Vectors"}
+          value={isLlm ? `${bench?.tokensPerS ?? "—"} tok/s` : isVoice ? "~0.3 s" : "384-dim"}
+          sub={isVoice ? "per question" : undefined}
+        />
       </div>
 
       {m.download && (
@@ -157,6 +170,11 @@ function ModelCard({ m, offline, onDownload, onCancel, onActivate, onDelete }: C
             <X className="size-3.5" /> Cancel
           </button>
         )}
+        {isVoice && m.installed && !confirm && (
+          <button onClick={() => setConfirm(true)} className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] text-muted-foreground hover:bg-bad/10 hover:text-bad">
+            <Trash2 className="size-3.5" /> Delete
+          </button>
+        )}
         {isLlm && m.installed && !m.active && !confirm && (
           <>
             <button onClick={onActivate} className="flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-[12.5px] font-medium text-background hover:opacity-90">
@@ -185,7 +203,9 @@ function ModelCard({ m, offline, onDownload, onCancel, onActivate, onDelete }: C
           </>
         )}
         {inUse && <span className="text-[12px] text-muted-foreground">{isLlm ? (m.loaded ? "Loaded · used for every answer" : "Used for every answer · loads with the first question") : "Used for every search"}</span>}
-        {!isLlm && m.installed && <span className="text-[12px] text-muted-foreground">Used for every search</span>}
+        {!isLlm && m.installed && !confirm && (
+          <span className="text-[12px] text-muted-foreground">{isVoice ? "Used for voice questions" : "Used for every search"}</span>
+        )}
       </div>
     </Panel>
   );

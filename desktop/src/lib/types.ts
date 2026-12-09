@@ -38,7 +38,7 @@ export type Chat = { id: string; title: string; doc_id: string; updated: number;
 
 export type Model = {
   id: string;
-  kind: "llm" | "embedding";
+  kind: "llm" | "embedding" | "speech";
   name: string;
   quant: string;
   bits: string;

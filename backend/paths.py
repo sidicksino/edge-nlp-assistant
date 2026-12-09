@@ -25,6 +25,11 @@ MODELS = [
     {"id": "emb", "kind": "embedding", "name": "all-MiniLM-L6-v2", "quant": "F32", "bits": "32-bit",
      "file": "all-minilm-l6-v2-f32.gguf", "size_bytes": 90901408,
      "sha256": "8b4455a0a3638fbaf4078c87fa3e08d3f9266ca8cc99593df6c2f4a5048e345a"},
+    # Voice questions (v0.2): Whisper base.en quantized to 5 bits, run by whisper.cpp on the CPU.
+    # whisper.cpp files are "ggml", not GGUF, so their first 4 bytes are "lmgg".
+    {"id": "stt", "kind": "speech", "name": "Whisper base.en", "quant": "Q5_1", "bits": "5-bit",
+     "file": "ggml-base.en-q5_1.bin", "size_bytes": 59721011, "magic": b"lmgg",
+     "sha256": "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f"},
 ]
 DEFAULT_LLM = "q4"
 

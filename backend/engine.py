@@ -13,8 +13,12 @@ PyTorch, so the installer stays small. Same vectors (cosine 1.0000, D-23).
 """
 
 import hashlib
+import json
 import os
 import shutil
+import struct
+import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -69,6 +73,18 @@ class StoredRetriever(Retriever):
         self.bm25 = BM25([c.text for c in chunks])
 
 
+def _read_message(f) -> dict:
+    """One length-prefixed JSON message from the voice worker (backend/stt_worker.py)."""
+    head = f.read(4)
+    if len(head) < 4:
+        raise EOFError("voice worker closed")
+    n = struct.unpack("<I", head)[0]
+    body = f.read(n)
+    if len(body) < n:
+        raise EOFError("voice worker closed")
+    return json.loads(body)
+
+
 def _sha256(path: Path, cancel: threading.Event) -> str:
     """Fingerprint of a file, to check a download is complete and unchanged."""
     h = hashlib.sha256()
@@ -100,6 +116,8 @@ class Engine:
         self.llm_lock = threading.Lock()  # llama.cpp handles one answer at a time
         self._retrievers: dict[str, StoredRetriever] = {}
         self._links: dict[str, dict[int, list[Link]]] = {}  # doc id -> clickable links by page
+        self._stt: subprocess.Popen | None = None  # Whisper worker, started on the first voice question
+        self._stt_lock = threading.Lock()
 
     # --- warm-up (Phase 9) -----------------------------------------------------
     def preload_enabled(self) -> bool:
@@ -119,6 +137,9 @@ class Engine:
                 if self.model_path(self.active_llm_id()).exists():
                     with self.llm_lock:  # a question asked meanwhile simply waits for it
                         self._get_llm()
+                if self.model_path("stt").exists():  # voice: live text from the first word
+                    with self._stt_lock:
+                        self._stt_worker()
             except Exception:
                 pass  # the question itself will report the problem
 
@@ -147,10 +168,12 @@ class Engine:
         for m in MODELS:
             p = self.models_dir / m["file"]
             d = self.downloads.get(m["id"])
-            out.append({**m, "installed": p.exists(),
+            public = {k: v for k, v in m.items() if k != "magic"}  # bytes: internal only
+            out.append({**public, "installed": p.exists(),
                         "size_bytes": p.stat().st_size if p.exists() else m["size_bytes"],
                         "active": m["id"] == active,
-                        "loaded": m["id"] == self._llm_id or (m["kind"] == "embedding" and self._embedder is not None),
+                        "loaded": m["id"] == self._llm_id or (m["kind"] == "embedding" and self._embedder is not None)
+                        or (m["kind"] == "speech" and self._stt is not None),
                         "download": {"done": d["done"], "total": d["total"], "checking": d.get("checking", False)} if d and not d["error"] else None,
                         "download_error": d["error"] if d else None})
         return out
@@ -195,8 +218,8 @@ class Engine:
             if state["cancel"].is_set():
                 raise InterruptedError("Download cancelled")
             with open(part, "rb") as f:
-                if f.read(4) != b"GGUF":
-                    raise ValueError("The downloaded file is not a GGUF model")
+                if f.read(4) != info.get("magic", b"GGUF"):
+                    raise ValueError("The downloaded file is not the expected model file")
             state["checking"] = True  # the interface shows "Checking…"
             if _sha256(part, state["cancel"]) != info["sha256"]:
                 if state["cancel"].is_set():
@@ -228,6 +251,9 @@ class Engine:
             raise ValueError("The search model is required and cannot be deleted")
         if model_id == self.active_llm_id():
             raise ValueError("This model is in use. Switch to another model first.")
+        if info["kind"] == "speech":
+            with self._stt_lock:
+                self._stop_stt()  # free the file before deleting it (Windows locks open files)
         self.model_path(model_id).unlink(missing_ok=True)
         self.downloads.pop(model_id, None)
 
@@ -260,6 +286,76 @@ class Engine:
             self.llm_load_seconds = time.perf_counter() - start
             self._llm_id = model_id
         return self._llm
+
+    # --- voice questions (speech to text) --------------------------------------
+    def transcribe(self, audio: np.ndarray) -> str:
+        """English speech (float32, mono, 16 kHz) to text, on this computer only.
+        Whisper runs in its own process (backend/stt_worker.py: why), started on the
+        first voice question and kept: about 0.2-0.5 s per short question, CPU only."""
+        data = np.ascontiguousarray(audio, dtype="<f4").tobytes()
+        with self._stt_lock:
+            for attempt in (1, 2):  # if the worker died, start a new one once
+                worker = self._stt_worker()
+                try:
+                    worker.stdin.write(struct.pack("<I", len(data)) + data)
+                    worker.stdin.flush()
+                    answer = _read_message(worker.stdout)
+                    break
+                except (BrokenPipeError, OSError, EOFError):
+                    self._stop_stt()
+                    if attempt == 2:
+                        raise RuntimeError("The voice engine stopped. Please try again.")
+        if "error" in answer:
+            raise RuntimeError(answer["error"])
+        return answer["text"]
+
+    def warm_voice(self) -> None:
+        """Start the voice worker in the background (called when recording starts),
+        so loading it overlaps with the user speaking."""
+        if not self.model_path("stt").exists():
+            return
+
+        def start():
+            try:
+                with self._stt_lock:
+                    self._stt_worker()
+            except Exception:
+                pass  # transcribe() will report the problem
+
+        threading.Thread(target=start, daemon=True).start()
+
+    def _stt_worker(self) -> subprocess.Popen:
+        """Call with _stt_lock held."""
+        if self._stt is not None and self._stt.poll() is None:
+            return self._stt
+        path = self.model_path("stt")
+        if not path.exists():
+            raise FileNotFoundError("The voice model is not downloaded. Download it in Models.")
+        threads = str(min(4, config.N_THREADS))
+        if getattr(sys, "frozen", False):  # installed app: the packaged engine runs itself
+            cmd = [sys.executable, "--stt-worker", str(path), threads]
+        else:
+            cmd = [sys.executable, "-m", "backend.stt_worker", str(path), threads]
+        flags = 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW
+        self._stt = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, creationflags=flags,
+                                     cwd=str(Path(__file__).resolve().parent.parent) if not getattr(sys, "frozen", False) else None)
+        hello = _read_message(self._stt.stdout)  # waits until the model is loaded
+        if not hello.get("ready"):
+            self._stop_stt()
+            raise RuntimeError("The voice engine could not start.")
+        return self._stt
+
+    def _stop_stt(self) -> None:
+        """Call with _stt_lock held (or at exit)."""
+        w, self._stt = self._stt, None
+        if w is None:
+            return
+        try:
+            w.stdin.close()  # the worker stops by itself
+            w.wait(timeout=3)
+        except Exception:
+            w.kill()
 
     # --- documents ---------------------------------------------------------
     def doc_path(self, doc_id: str, suffix: str | None = None) -> Path:

@@ -8,3 +8,4 @@ fastapi==0.165.0
 uvicorn==0.55.0
 python-multipart==0.0.34
 pyinstaller==6.22.3
+pywhispercpp==1.5.1

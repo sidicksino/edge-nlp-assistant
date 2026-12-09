@@ -6,6 +6,7 @@ computer cannot use the AI or read documents.
 """
 
 import asyncio
+import io
 import json
 import secrets
 import shutil
@@ -13,7 +14,10 @@ import threading
 import time
 import urllib.request
 import uuid
+import wave
 from pathlib import Path
+
+import numpy as np
 
 import psutil
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
@@ -160,6 +164,32 @@ def create_app(engine: Engine, token: str, guard=None) -> FastAPI:
         return StreamingResponse(stream(), media_type="application/x-ndjson")
 
     # --- chats -------------------------------------------------------------
+    @app.post("/transcribe/warm", dependencies=auth, status_code=202)
+    def warm_voice():
+        """The microphone just opened: get the voice model ready while the user speaks."""
+        engine.warm_voice()
+        return {"ok": True}
+
+    @app.post("/transcribe", dependencies=auth)
+    def transcribe(audio: UploadFile = File(...)):
+        """A voice question (WAV recorded by the app) -> text. Runs on this computer only."""
+        data = audio.file.read(MAX_VOICE_BYTES + 1)
+        if len(data) > MAX_VOICE_BYTES:
+            raise HTTPException(413, "The recording is too long (60 seconds at most).")
+        try:
+            samples = read_wav_16k(data)
+        except Exception:
+            raise HTTPException(400, "This recording could not be read. Please try again.")
+        if len(samples) < 16000 * 0.3:
+            raise HTTPException(400, "The recording is too short. Hold the button and speak.")
+        start = time.perf_counter()
+        try:
+            text = engine.transcribe(samples)
+        except FileNotFoundError as e:
+            raise HTTPException(409, str(e))
+        return {"text": text, "seconds": round(time.perf_counter() - start, 2),
+                "audio_seconds": round(len(samples) / 16000, 1)}
+
     @app.get("/chats", dependencies=auth)
     def list_chats():
         return engine.store.list_chats()
@@ -266,6 +296,24 @@ def create_app(engine: Engine, token: str, guard=None) -> FastAPI:
         return {"current": VERSION, "latest": latest, "available": _version(latest) > _version(VERSION), "url": WEBSITE}
 
     return app
+
+
+MAX_VOICE_BYTES = 60 * 16000 * 2 + 1024  # 60 s of 16 kHz 16-bit mono WAV
+
+
+def read_wav_16k(data: bytes) -> np.ndarray:
+    """16-bit PCM WAV (any rate, mono or stereo) -> float32 mono at 16 kHz, as Whisper expects."""
+    with wave.open(io.BytesIO(data), "rb") as w:
+        if w.getsampwidth() != 2:
+            raise ValueError("16-bit WAV expected")
+        channels, rate = w.getnchannels(), w.getframerate()
+        pcm = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32768.0
+    if channels > 1:
+        pcm = pcm.reshape(-1, channels).mean(axis=1)
+    if rate != 16000 and len(pcm):
+        n = max(1, round(len(pcm) * 16000 / rate))
+        pcm = np.interp(np.linspace(0, len(pcm) - 1, n), np.arange(len(pcm)), pcm).astype(np.float32)
+    return pcm
 
 
 def _version(v: str) -> tuple[int, ...]:

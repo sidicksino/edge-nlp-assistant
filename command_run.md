@@ -894,3 +894,44 @@ git tag v0.1.3 && git push origin v0.1.3                   # Sidick: GitHub buil
 curl -s -o /dev/null -w "%{http_code}" https://huggingface.co/<repo>        # 200 for Qwen, MiniLM and sidicksino/sino-edge-models
 curl -sI -o /dev/null -w "%{http_code}" <repo>/resolve/main/<file>.gguf    # 302 (redirect to the download) for all 3 files
 ```
+
+## Voice questions (speech to text), 2026-12-09, not released yet
+
+Browser speech recognition (as in the translator project) sends the voice to Google/Apple, and transformers Whisper needs PyTorch (D-23). So: whisper.cpp through pywhispercpp, fully offline.
+
+```bash
+.venv/bin/python -m pip install pywhispercpp==1.5.1                       # Sidick
+curl -L -o models/ggml-base.en-q5_1.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin   # Sidick, 57 MB
+```
+
+- `backend/paths.py`: model `stt` (Whisper base.en Q5_1, sha256, file starts with "lmgg", not "GGUF").
+- `backend/stt_worker.py`: Whisper in its own process (llama.cpp and whisper.cpp each ship a `ggml` library; on Windows both are `ggml.dll`). Started on the first voice question or when recording starts (`POST /transcribe/warm`), restarted if it dies, stops with the engine.
+- `backend/api.py`: `POST /transcribe` (WAV, any rate, mono/stereo → 16 kHz), 60 s limit, token required.
+- `desktop/src/lib/voice.ts` + `Composer.tsx`: 🎤 button, timer and level, Esc cancels, text goes into the box (not sent automatically). `Models.tsx`: Whisper card with download/delete.
+- `desktop/src-tauri/Info.plist`: macOS microphone permission text.
+- Packaging: `pywhispercpp==1.5.1` in `requirements-desktop.txt`; spec collects its libraries, keeps `tqdm`; `sino-backend --stt-worker` / `--stt-check`.
+
+```bash
+.venv/bin/python scripts/test_api.py           # All 52 checks passed (8 new voice checks; spoken question -> text in 0.23 s)
+.venv/bin/python packaging/build_backend.py    # 114 MB; whisper.cpp loads; packaged worker answers a voice question
+cd desktop && npx tsc --noEmit                 # OK
+```
+Window preview: recording → WAV → local engine → "How long did it take to train the big model?" in the box.
+
+### Live text while speaking (2026-12-09)
+
+Sidick asked to see the words appear while talking. While recording, the window sends the audio so far to `/transcribe` about once a second (one request at a time) and shows the result in the box (grey, read-only while listening); on stop, the whole recording is read once more for the final text. Esc puts back what was typed before. The voice helper now also starts with the app (warm-up) when the voice model is installed, so the first recording shows live text too (cold start was ~10 s).
+
+```bash
+.venv/bin/python scripts/test_api.py    # All 52 checks passed
+cd desktop && npx tsc --noEmit          # OK
+```
+Window preview, 7.5 s spoken question: text at 1.7 s "What Optimizer was used?", then every ~1 s longer, final 0.31 s after stop: "What optimizer was used to train the transformer, and how many days did it take to train the big model on 8 GPUs?"
+
+### Question box grows with its text (2026-12-09)
+
+`Composer.tsx`: the box grows one line at a time as you type or speak, up to about 10 lines (280 px), then scrolls; while listening it keeps the newest words in view. Checked in the window: 232 chars → 92 px, 464 → 160 px, 696 → 209 px, 928 → 280 px (scrolls); emptied → back to 92 px. `tsc` OK.
+
+### Simpler recording look (2026-12-09)
+
+`Composer.tsx`: removed the "0:03 · Listening…" label. While recording there is only the red stop button, with a soft ring that follows the voice; the time shows in its tooltip. Live text in the box is unchanged. `tsc` OK.

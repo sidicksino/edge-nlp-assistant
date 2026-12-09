@@ -32,6 +32,7 @@ export const BENCHMARK: Record<string, { memoryMb: number; tokensPerS: number | 
   Q4_K_M: { memoryMb: 1350, tokensPerS: 69.6, accuracy: 100 },
   Q8_0: { memoryMb: 2041, tokensPerS: 55.9, accuracy: 100 },
   F32: { memoryMb: 220, tokensPerS: null, accuracy: null },
+  Q5_1: { memoryMb: 245, tokensPerS: null, accuracy: null }, // Whisper base.en, measured 2026-12-09
 };
 
 /** Document types the app can read (backend/readers.py). */
