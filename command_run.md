@@ -959,3 +959,21 @@ The lecturer said there is no time for the PowerPoint: students show their work.
 - `site/index.html`: "How it works" in the menu, under the download buttons and in the footer.
 
 **Checked (Claude):** local preview at 1440 × 900, light and dark: every chapter, charts animate in when scrolled to, no console errors; home page tour still works.
+
+## Version 0.2.1: PowerPoint (.pptx) files (2026-12-10)
+
+Sidick tried to import a .pptx in the desktop app and it was refused. Now accepted.
+
+- `backend/readers.py`: `.pptx` read with Python's own zip + XML modules (no new package): one text per slide in show order, hidden slides skipped; titles, text boxes, tables (`a | b`), **chart numbers as words** ("Chart: Writing speed (tokens/s). F16: 31.2, … Q4_K_M: 69.6.") and the **speaker notes**. Answers cite "slide 3". Old `.ppt` gets a "Save As .pptx" message.
+- Window (`format.ts`, `Library.tsx`, `Composer.tsx`, `data.tsx`): accepts .pptx, shows "10 slides" and "slide 5" for sources. README and website mention PowerPoint.
+- Version 0.2.1 in the same 6 files as 0.2.0.
+- `.gitignore`: Office lock files `~$*`.
+
+```bash
+.venv/bin/python scripts/test_documents.py   # All checks passed (30; 8 new for .pptx)
+.venv/bin/python scripts/test_api.py         # All 55 checks passed (3 new: imports the project's own slides, 10 slides; "How many tokens per second does the 4-bit model write?" → "69.6 tokens/s", cites slides 5, 5, 3)
+cd desktop && npx tsc --noEmit               # OK
+cd desktop/src-tauri && cargo build --release --locked --offline   # OK, sino-edge v0.2.1
+```
+Note: the slides' own speaker notes contain "who won the 2022 World Cup", so with this deck that question is treated as on-topic; use another off-topic question in a demo with the deck.
+Not checked here: the new labels in the running window (type-checked only), Windows (stdlib only, the release build's smoke test runs there).

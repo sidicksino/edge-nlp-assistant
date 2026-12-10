@@ -40,3 +40,6 @@ desktop/src-tauri/backend/
 # Presentation build
 presentation/node_modules/
 presentation/*.pdf
+
+# Office lock files (created while a file is open in PowerPoint or Word)
+~$*

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { ArrowUp, ChevronDown, Cpu, FileText, LoaderCircle, Mic, Paperclip, Square } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { ACCEPT, docTitle, isPaged } from "@/lib/format";
+import { ACCEPT, docTitle, unitCount } from "@/lib/format";
 import { useData } from "@/lib/data";
 import { MAX_SECONDS, startRecording, transcribe, type Recording } from "@/lib/voice";
 
@@ -75,7 +75,7 @@ export function Composer({ onSend, docId, onDocChange, large, busy, onStop, disa
         <button
           onClick={() => fileInput.current?.click()}
           className="grid size-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground"
-          title="Import a PDF, Word or text file"
+          title="Import a PDF, Word, PowerPoint or text file"
           aria-label="Import a document"
         >
           <Paperclip className="size-4" />
@@ -117,7 +117,7 @@ export function Composer({ onSend, docId, onDocChange, large, busy, onStop, disa
                 >
                   <FileText className="size-4 shrink-0 text-muted-foreground" />
                   <span className="truncate">{d.name}</span>
-                  <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">{d.pages} {isPaged(d.name) ? "p" : "parts"}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">{unitCount(d.name, d.pages)}</span>
                 </button>
               ))}
             </div>

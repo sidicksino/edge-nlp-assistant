@@ -113,8 +113,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const list = Array.from(files);
       const pdfs = list.filter((f) => isSupported(f.name));
       if (list.some((f) => /\.doc$/i.test(f.name))) toast.error("Old Word files (.doc) are not supported", { description: "In Word, use File › Save As › .docx" });
+      if (list.some((f) => /\.ppt$/i.test(f.name))) toast.error("Old PowerPoint files (.ppt) are not supported", { description: "In PowerPoint, use File › Save As › .pptx" });
       if (!pdfs.length) {
-        if (!list.some((f) => /\.doc$/i.test(f.name))) toast.error("Only PDF, Word (.docx) and text (.txt, .md) files can be imported");
+        if (!list.some((f) => /\.(doc|ppt)$/i.test(f.name))) toast.error("Only PDF, Word (.docx), PowerPoint (.pptx) and text (.txt, .md) files can be imported");
         return [];
       }
       const added: Doc[] = [];

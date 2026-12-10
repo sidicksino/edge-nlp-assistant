@@ -1,6 +1,6 @@
 [package]
 name = "sino-edge"
-version = "0.2.0"
+version = "0.2.1"
 description = "SINO Edge — offline PDF question answering"
 authors = ["Sidick"]
 edition = "2024"

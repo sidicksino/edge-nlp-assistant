@@ -36,13 +36,17 @@ export const BENCHMARK: Record<string, { memoryMb: number; tokensPerS: number | 
 };
 
 /** Document types the app can read (backend/readers.py). */
-export const ACCEPT = ".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown";
-export const isSupported = (name: string) => /\.(pdf|docx|txt|md)$/i.test(name);
+export const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/markdown";
+export const isSupported = (name: string) => /\.(pdf|docx|pptx|txt|md)$/i.test(name);
 
 /** "Amina CV.docx" -> "Amina CV" */
-export const docTitle = (name: string) => name.replace(/\.(pdf|docx|txt|md)$/i, "");
+export const docTitle = (name: string) => name.replace(/\.(pdf|docx|pptx|txt|md)$/i, "");
 
-/** PDFs have pages; Word and text files are cut into parts of about one page. */
+/** PDFs have pages, PowerPoint files slides; Word and text files are cut into parts of about one page. */
 export const isPaged = (name?: string) => !name || /\.pdf$/i.test(name);
-export const unitShort = (name?: string) => (isPaged(name) ? "p." : "part");
-export const unitWord = (name: string | undefined, n: number) => (isPaged(name) ? (n === 1 ? "page" : "pages") : n === 1 ? "part" : "parts");
+const isSlides = (name?: string) => !!name && /\.pptx$/i.test(name);
+export const unitShort = (name?: string) => (isPaged(name) ? "p." : isSlides(name) ? "slide" : "part");
+export const unitWord = (name: string | undefined, n: number) =>
+  isPaged(name) ? (n === 1 ? "page" : "pages") : isSlides(name) ? (n === 1 ? "slide" : "slides") : n === 1 ? "part" : "parts";
+/** Short count for lists: "15 p", "10 slides", "3 parts". */
+export const unitCount = (name: string | undefined, n: number) => `${n} ${isPaged(name) ? "p" : unitWord(name, n)}`;

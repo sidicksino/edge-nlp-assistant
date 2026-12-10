@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent } from "react";
 import { CircleCheck, FileText, LoaderCircle, MessageSquareText, Search, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useData } from "@/lib/data";
-import { ACCEPT, formatBytes, isPaged, timeAgo } from "@/lib/format";
+import { ACCEPT, formatBytes, timeAgo, unitCount } from "@/lib/format";
 import type { Doc } from "@/lib/types";
 import { PageHeader, Panel } from "@/components/app/common";
 
@@ -34,7 +34,7 @@ export function Library({ onAsk }: { onAsk: (docId: string) => void }) {
     <div className="mx-auto max-w-[1080px] px-10 py-10">
       <PageHeader
         title="Documents"
-        subtitle="PDF, Word and text files are read, split into passages and indexed on this computer. Nothing is uploaded."
+        subtitle="PDF, Word, PowerPoint and text files are read, split into passages and indexed on this computer. Nothing is uploaded."
         actions={
           <button onClick={() => input.current?.click()} className="flex h-9 items-center gap-2 rounded-lg bg-foreground px-3.5 text-[13px] font-medium text-background transition hover:opacity-90">
             <Upload className="size-4" /> Import
@@ -70,7 +70,7 @@ export function Library({ onAsk }: { onAsk: (docId: string) => void }) {
           <Upload className={cn("size-5", dragging ? "text-brand" : "text-muted-foreground")} />
         </div>
         <div className="mt-3 text-[14px] font-medium">Drop files here, or click to choose</div>
-        <div className="mt-1 text-[12px] text-muted-foreground">PDF · Word (.docx) · text (.txt, .md) · scanned pages and images need OCR (not supported yet)</div>
+        <div className="mt-1 text-[12px] text-muted-foreground">PDF · Word (.docx) · PowerPoint (.pptx) · text (.txt, .md) · scanned pages and images need OCR (not supported yet)</div>
       </div>
 
       <div className="mt-8 flex items-center gap-3">
@@ -107,7 +107,7 @@ export function Library({ onAsk }: { onAsk: (docId: string) => void }) {
           <span />
         </div>
         {loaded && shown.length === 0 && (
-          <div className="px-5 py-10 text-center text-[13px] text-muted-foreground">{docs.length ? "No documents match." : "No documents yet. Import a PDF, Word or text file to start."}</div>
+          <div className="px-5 py-10 text-center text-[13px] text-muted-foreground">{docs.length ? "No documents match." : "No documents yet. Import a PDF, Word, PowerPoint or text file to start."}</div>
         )}
         {shown.map((d) => (
           <div key={d.id} className="group grid grid-cols-[1fr_80px_90px_90px_110px_150px_88px] items-center border-b px-5 py-3 last:border-b-0 hover:bg-accent/40">
@@ -120,7 +120,7 @@ export function Library({ onAsk }: { onAsk: (docId: string) => void }) {
                 {d.status === "failed" && d.error && <div className="truncate text-[11.5px] text-bad">{d.error}</div>}
               </div>
             </div>
-            <span className="text-right font-mono text-[12.5px] tabular-nums">{d.pages ? `${d.pages} ${isPaged(d.name) ? "p" : d.pages === 1 ? "part" : "parts"}` : "—"}</span>
+            <span className="text-right font-mono text-[12.5px] tabular-nums">{d.pages ? unitCount(d.name, d.pages) : "—"}</span>
             <span className="text-right font-mono text-[12.5px] tabular-nums">{d.chunks || "—"}</span>
             <span className="text-right font-mono text-[12.5px] text-muted-foreground tabular-nums">{formatBytes(d.size_bytes)}</span>
             <span className="pl-6 text-[12.5px] text-muted-foreground">{timeAgo(d.added)}</span>

@@ -167,6 +167,26 @@ with tempfile.TemporaryDirectory() as data_dir:
     request("DELETE", f"/documents/{tdoc['id']}", TOKEN)
     check("the .txt document and its file are removed", get("/documents") == []
           and not list(Path(data_dir, "documents").glob(f"{tdoc['id']}.*")))
+    # A PowerPoint file is accepted too (v0.2.1): the project's own slides, answered with a slide number.
+    deck = Path(__file__).resolve().parent.parent / "presentation" / "SINO_Edge_Presentation.pptx"
+    if deck.exists():
+        pdoc = json.load(request("POST", "/documents", TOKEN, *multipart(deck.name, deck.read_bytes())))
+        t = time.perf_counter()
+        while pdoc["status"] == "indexing" and time.perf_counter() - t < 60:
+            time.sleep(0.2)
+            pdoc = get(f"/documents/{pdoc['id']}")
+        check("a .pptx file is imported: one part per slide", pdoc["status"] == "indexed" and pdoc["pages"] >= 5,
+              f"{pdoc['pages']} slide(s), {pdoc['chunks']} chunk(s)")
+        events = ask(pdoc["id"], "How many tokens per second does the 4-bit model write?")
+        final = events[-1]
+        check("a question about the slides is answered from a chart", "69.6" in final["text"], final["text"])
+        cited = next((e["sources"] for e in events if e.get("type") == "sources"), [])
+        check("the answer cites slides", bool(cited) and all(1 <= s_["page"] <= pdoc["pages"] for s_ in cited),
+              "slides " + ", ".join(str(s_["page"]) for s_ in cited))
+        request("DELETE", f"/documents/{pdoc['id']}", TOKEN)
+    else:
+        print("SKIP  .pptx import (presentation/SINO_Edge_Presentation.pptx not found)")
+
     body, h = multipart(PDF.name, PDF.read_bytes())
     doc = json.load(request("POST", "/documents", TOKEN, body, h))
     check("import PDF", doc["status"] == "indexing", doc["id"])

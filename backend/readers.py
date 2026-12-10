@@ -5,6 +5,8 @@
 PDF   -> its real pages (the course reader, sino_edge.document.read_pdf)
 Word  -> .docx read with Python's own zip + XML modules, so the installer gains no
          package. Links keep their address ("Portfolio (https://...)").
+PowerPoint -> .pptx, one text per slide in show order (titles, text boxes, tables and
+         the speaker notes), read with zip + XML too. Answers cite "slide 3".
 Text  -> .txt and .md, in any common encoding.
 
 Word and text files have no fixed pages, so their text is cut into "parts" of about
@@ -18,25 +20,31 @@ from xml.etree import ElementTree as ET
 
 from sino_edge.document import clean_text, read_pdf
 
-SUPPORTED = (".pdf", ".docx", ".txt", ".md")
+SUPPORTED = (".pdf", ".docx", ".pptx", ".txt", ".md")
 PART_SIZE = 1800  # characters per part, about one printed page
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+CH = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
 
 
 def unit_for(name: str) -> str:
-    """How sources of this file are counted: "page" (PDF) or "part"."""
-    return "page" if name.lower().endswith(".pdf") else "part"
+    """How sources of this file are counted: "page" (PDF), "slide" (PowerPoint) or "part"."""
+    low = name.lower()
+    return "page" if low.endswith(".pdf") else "slide" if low.endswith(".pptx") else "part"
 
 
 def check_supported(name: str) -> None:
     low = name.lower()
     if low.endswith(".doc"):
         raise ValueError("Old Word files (.doc) are not supported. In Word, use File > Save As > .docx")
+    if low.endswith(".ppt"):
+        raise ValueError("Old PowerPoint files (.ppt) are not supported. In PowerPoint, use File > Save As > .pptx")
     if not low.endswith(SUPPORTED):
-        raise ValueError("Only PDF, Word (.docx) and text (.txt, .md) files can be imported")
+        raise ValueError("Only PDF, Word (.docx), PowerPoint (.pptx) and text (.txt, .md) files can be imported")
 
 
 def split_parts(paragraphs: list[str], size: int = PART_SIZE) -> list[str]:
@@ -123,6 +131,92 @@ def _docx_paragraphs(path: Path) -> list[str]:
     return ordered
 
 
+def _rels(z: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
+    """Relationships of one package part: id -> (type, target path inside the zip)."""
+    folder, name = part.rsplit("/", 1)
+    rels_name = f"{folder}/_rels/{name}.rels"
+    if rels_name not in z.namelist():
+        return {}
+    out = {}
+    for rel in ET.fromstring(z.read(rels_name)).iter(f"{REL}Relationship"):
+        target = rel.get("Target", "")
+        if rel.get("TargetMode") != "External":  # "../notesSlides/x.xml" -> "ppt/notesSlides/x.xml"
+            parts = (target.lstrip("/") if target.startswith("/") else f"{folder}/{target}").split("/")
+            clean = []
+            for piece in parts:
+                if piece == "..":
+                    clean and clean.pop()
+                elif piece not in ("", "."):
+                    clean.append(piece)
+            target = "/".join(clean)
+        out[rel.get("Id")] = (rel.get("Type", "").rsplit("/", 1)[-1], target)
+    return out
+
+
+def _drawing_text(root) -> list[str]:
+    """Text of every paragraph in a slide or notes page; a table row becomes "a | b | c"."""
+    in_table = {id(p) for tbl in root.iter(f"{A}tbl") for p in tbl.iter(f"{A}p")}
+    lines = []
+    for el in root.iter():
+        if el.tag == f"{A}p" and id(el) not in in_table:
+            text = "".join((t.text or "") if t.tag == f"{A}t" else " " for t in el.iter() if t.tag in (f"{A}t", f"{A}br"))
+            lines.append(text)
+        elif el.tag == f"{A}tr":
+            cells = [" ".join("".join(t.text or "" for t in p.iter(f"{A}t")) for p in tc.iter(f"{A}p")).strip()
+                     for tc in el.iter(f"{A}tc")]
+            lines.append(" | ".join(c for c in cells if c))
+    return [clean_text(x) for x in lines if x.strip()]
+
+
+def _chart_text(root) -> str:
+    """A chart as words: "Chart: Model file size (GB). F16: 3.09, Q8_0: 1.65." (one line per series)."""
+    title = " ".join((t.text or "") for t in root.iterfind(f".//{CH}title//{A}t")).strip()
+    lines = [f"Chart: {title}." if title else "Chart:"]
+    for ser in root.iter(f"{CH}ser"):
+        name = " ".join((v.text or "") for v in ser.iterfind(f"{CH}tx//{CH}v")).strip()
+        cats = [(v.text or "") for v in ser.iterfind(f"{CH}cat//{CH}pt/{CH}v")]
+        vals = [(v.text or "") for v in ser.iterfind(f"{CH}val//{CH}pt/{CH}v")]
+        pairs = ", ".join(f"{c}: {v}" for c, v in zip(cats, vals)) or ", ".join(vals)
+        if pairs:
+            lines.append(f"{name}: {pairs}." if name and name != title else f"{pairs}.")
+    return clean_text(" ".join(lines)) if len(lines) > 1 else ""
+
+
+def _pptx_slides(path: Path) -> list[str]:
+    """One text per slide, in show order (hidden slides skipped), speaker notes included."""
+    with zipfile.ZipFile(path) as z:
+        if "ppt/presentation.xml" not in z.namelist():
+            raise ValueError("This .pptx file looks damaged (no presentation inside)")
+        rels = _rels(z, "ppt/presentation.xml")
+        pres = ET.fromstring(z.read("ppt/presentation.xml"))
+        slides = []
+        for sid in pres.iter(f"{P}sldId"):
+            kind, part = rels.get(sid.get(f"{R}id"), ("", ""))
+            if kind != "slide" or part not in z.namelist():
+                continue
+            root = ET.fromstring(z.read(part))
+            if root.get("show") == "0":
+                continue
+            lines = _drawing_text(root)
+            for nkind, npart in _rels(z, part).values():
+                if nkind == "chart" and npart in z.namelist():
+                    chart = _chart_text(ET.fromstring(z.read(npart)))
+                    if chart:
+                        lines.append(chart)
+                if nkind == "notesSlide" and npart in z.namelist():
+                    notes_root = ET.fromstring(z.read(npart))
+                    # Only the notes text box, not the slide picture or the slide number.
+                    notes = []
+                    for sp in notes_root.iter(f"{P}sp"):
+                        ph = sp.find(f".//{P}ph")
+                        if ph is not None and ph.get("type") == "body":
+                            notes += _drawing_text(sp)
+                    if notes:
+                        lines.append("Notes: " + " ".join(notes))
+            slides.append(" ".join(lines))
+    return slides
+
+
 def _read_text(path: Path) -> list[str]:
     raw = path.read_bytes()
     for enc in ("utf-8-sig", "utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp1252", "latin-1"):
@@ -135,7 +229,7 @@ def _read_text(path: Path) -> list[str]:
 
 
 def read_document(path: "str | Path") -> tuple[list[str], str]:
-    """Return (texts, unit): one text per page (PDF) or per part (Word, text)."""
+    """Return (texts, unit): one text per page (PDF), per slide (PowerPoint) or per part (Word, text)."""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == ".pdf":
@@ -145,6 +239,11 @@ def read_document(path: "str | Path") -> tuple[list[str], str]:
             return split_parts(_docx_paragraphs(path)), "part"
         except zipfile.BadZipFile:
             raise ValueError("This .docx file looks damaged (it is not a Word file)")
+    if suffix == ".pptx":
+        try:
+            return _pptx_slides(path), "slide"
+        except zipfile.BadZipFile:
+            raise ValueError("This .pptx file looks damaged (it is not a PowerPoint file)")
     if suffix in (".txt", ".md"):
         return split_parts(_read_text(path)), "part"
     raise ValueError(f"Unsupported file type: {suffix}")

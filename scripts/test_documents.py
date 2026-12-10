@@ -1,4 +1,4 @@
-"""Check that Word (.docx) and text (.txt, .md) files are read correctly.
+"""Check that Word (.docx), PowerPoint (.pptx) and text (.txt, .md) files are read correctly.
 
     .venv/bin/python scripts/test_documents.py
 
@@ -52,6 +52,58 @@ def check(name: str, ok: bool, detail: str = "") -> None:
     print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""))
 
 
+NS = ('xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+      'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"')
+RELS = '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{}</Relationships>'
+TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
+
+
+def rel(rid: str, kind: str, target: str) -> str:
+    return f'<Relationship Id="{rid}" Type="{TYPE}{kind}" Target="{target}"/>'
+
+
+def shape(*paragraphs: str, ph: str = "") -> str:
+    ps = "".join(f"<a:p><a:r><a:t>{t}</a:t></a:r></a:p>" for t in paragraphs)
+    php = f'<p:nvSpPr><p:nvPr><p:ph type="{ph}"/></p:nvPr></p:nvSpPr>' if ph else ""
+    return f"<p:sp>{php}<p:txBody>{ps}</p:txBody></p:sp>"
+
+
+def slide(body: str, hidden: bool = False) -> str:
+    return f'<p:sld {NS}{" show=\"0\"" if hidden else ""}><p:cSld><p:spTree>{body}</p:spTree></p:cSld></p:sld>'
+
+
+def make_pptx(path: Path) -> None:
+    """Three slides in the file, shown in the order 3, 1 (slide 2 hidden): text, table, chart, notes."""
+    table = ("<p:graphicFrame><a:graphic><a:graphicData><a:tbl>"
+             "<a:tr><a:tc><a:txBody><a:p><a:r><a:t>Model</a:t></a:r></a:p></a:txBody></a:tc>"
+             "<a:tc><a:txBody><a:p><a:r><a:t>Size</a:t></a:r></a:p></a:txBody></a:tc></a:tr>"
+             "<a:tr><a:tc><a:txBody><a:p><a:r><a:t>Q4_K_M</a:t></a:r></a:p></a:txBody></a:tc>"
+             "<a:tc><a:txBody><a:p><a:r><a:t>0.99 GB</a:t></a:r></a:p></a:txBody></a:tc></a:tr>"
+             "</a:tbl></a:graphicData></a:graphic></p:graphicFrame>")
+    chart = ('<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" '
+             'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart>'
+             "<c:title><c:tx><c:rich><a:p><a:r><a:t>Writing speed</a:t></a:r></a:p></c:rich></c:tx></c:title>"
+             "<c:plotArea><c:barChart><c:ser><c:tx><c:strRef><c:strCache><c:pt idx=\"0\"><c:v>tokens/s</c:v></c:pt></c:strCache></c:strRef></c:tx>"
+             "<c:cat><c:strRef><c:strCache><c:pt idx=\"0\"><c:v>F16</c:v></c:pt><c:pt idx=\"1\"><c:v>Q4_K_M</c:v></c:pt></c:strCache></c:strRef></c:cat>"
+             "<c:val><c:numRef><c:numCache><c:pt idx=\"0\"><c:v>31.2</c:v></c:pt><c:pt idx=\"1\"><c:v>69.6</c:v></c:pt></c:numCache></c:numRef></c:val>"
+             "</c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>")
+    notes = f'<p:notes {NS}><p:cSld><p:spTree>{shape("Slide picture", ph="sldImg")}{shape("Say: it runs offline.", ph="body")}{shape("3", ph="sldNum")}</p:spTree></p:cSld></p:notes>'
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("ppt/presentation.xml", f'<p:presentation {NS}><p:sldIdLst><p:sldId id="256" r:id="rId3"/>'
+                   f'<p:sldId id="257" r:id="rId1"/><p:sldId id="258" r:id="rId2"/></p:sldIdLst></p:presentation>')
+        z.writestr("ppt/_rels/presentation.xml.rels", RELS.format(
+            rel("rId1", "slide", "slides/slide1.xml") + rel("rId2", "slide", "slides/slide2.xml") + rel("rId3", "slide", "slides/slide3.xml")))
+        z.writestr("ppt/slides/slide1.xml", slide(shape("Results", "4-bit is 2.2× faster")))
+        z.writestr("ppt/slides/_rels/slide1.xml.rels", RELS.format(rel("rId1", "chart", "../charts/chart1.xml")))
+        z.writestr("ppt/slides/slide2.xml", slide(shape("Secret hidden slide"), hidden=True))
+        z.writestr("ppt/slides/slide3.xml", slide(shape("SINO Edge", "Ça marche hors ligne") + table))
+        z.writestr("ppt/slides/_rels/slide3.xml.rels", RELS.format(rel("rId1", "notesSlide", "../notesSlides/notesSlide1.xml")))
+        z.writestr("ppt/charts/chart1.xml", chart)
+        z.writestr("ppt/notesSlides/notesSlide1.xml", notes)
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -80,6 +132,25 @@ def main() -> int:
         except ValueError as e:
             check("docx: damaged file refused", "damaged" in str(e), str(e))
 
+        pptx = tmp / "Talk.pptx"
+        make_pptx(pptx)
+        slides, unit = read_document(pptx)
+        check("pptx: one text per shown slide, in show order", unit == "slide" and len(slides) == 2
+              and slides[0].startswith("SINO Edge") and slides[1].startswith("Results"), repr(slides))
+        check("pptx: hidden slide skipped", "Secret" not in " ".join(slides))
+        check("pptx: accents kept", "Ça marche hors ligne" in slides[0])
+        check("pptx: table row as 'a | b'", "Q4_K_M | 0.99 GB" in slides[0], slides[0])
+        check("pptx: speaker notes, without slide picture or number", slides[0].endswith("Notes: Say: it runs offline.")
+              and "Slide picture" not in slides[0], slides[0])
+        check("pptx: chart numbers as words", "Chart: Writing speed. tokens/s: F16: 31.2, Q4_K_M: 69.6." in slides[1], slides[1])
+        badp = tmp / "broken.pptx"
+        badp.write_text("not a zip")
+        try:
+            read_document(badp)
+            check("pptx: damaged file refused", False)
+        except ValueError as e:
+            check("pptx: damaged file refused", "damaged" in str(e), str(e))
+
         txt = tmp / "notes.txt"
         txt.write_text("Première ligne.\n\nSecond paragraph about BM25 search.\n", encoding="utf-8")
         parts, unit = read_document(txt)
@@ -102,13 +173,14 @@ def main() -> int:
         empty.write_text("   \n\n  ")
         check("txt: empty file gives no parts", read_document(empty)[0] == [])
 
-    for name, ok in [("a.PDF", True), ("b.docx", True), ("c.md", True), ("d.txt", True), ("e.doc", False), ("f.png", False)]:
+    for name, ok in [("a.PDF", True), ("b.docx", True), ("c.md", True), ("d.txt", True), ("g.pptx", True), ("e.doc", False), ("h.ppt", False), ("f.png", False)]:
         try:
             check_supported(name)
             check(f"accepts {name}" if ok else f"refuses {name}", ok)
         except ValueError as e:
             check(f"accepts {name}" if ok else f"refuses {name}", not ok, str(e))
-    check("sources of a PDF are pages, others parts", unit_for("x.pdf") == "page" and unit_for("x.docx") == "part")
+    check("sources of a PDF are pages, of a PowerPoint slides, others parts",
+          unit_for("x.pdf") == "page" and unit_for("x.PPTX") == "slide" and unit_for("x.docx") == "part")
 
     print(f"\n{'All checks passed.' if not failures else f'{failures} check(s) failed.'}")
     return 1 if failures else 0

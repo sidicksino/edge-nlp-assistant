@@ -6,7 +6,7 @@
 
 ### Chat with your documents. Nothing leaves your computer.
 
-An offline desktop app that answers questions about your PDF, Word and text files and shows the pages it used.<br />
+An offline desktop app that answers questions about your PDF, Word, PowerPoint and text files and shows the pages it used.<br />
 The AI is a language model we quantized ourselves. It runs on your own CPU, with no account, no cloud and no internet.
 
 [![Latest release](https://img.shields.io/github/v/release/sidicksino/edge-nlp-assistant?label=release&color=6d55f2)](https://github.com/sidicksino/edge-nlp-assistant/releases/latest)

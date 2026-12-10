@@ -44,7 +44,7 @@ _EXAMPLES = [
 
 def doc_title(doc_name: str) -> str:
     """ "Amina CV.docx" -> "Amina CV" """
-    return re.sub(r"\.(pdf|docx|txt|md)$", "", doc_name, flags=re.I)
+    return re.sub(r"\.(pdf|docx|pptx|txt|md)$", "", doc_name, flags=re.I)
 
 
 def build_messages(question: str, doc_name: str, sources: list[tuple[Chunk, float]],

@@ -6,4 +6,4 @@ Run on its own (for testing):
 The desktop app starts it automatically and talks to it on 127.0.0.1 only.
 """
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
