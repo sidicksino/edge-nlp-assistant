@@ -108,8 +108,13 @@ document.querySelectorAll(".reveal").forEach((el, i) => {
   io.observe(el);
 });
 
+// ---------- Chart bars (How it works page): sizes from data attributes ----------
+document.querySelectorAll("[data-w]").forEach((el) => el.style.setProperty("--w", `${el.dataset.w}%`));
+document.querySelectorAll("[data-h]").forEach((el) => el.style.setProperty("--h", `${el.dataset.h}%`));
+
 // ---------- Tour: click or auto-play through the screens ----------
 const tabs = [...document.querySelectorAll(".tour-tabs [data-shot]")];
+const tour = document.querySelector(".tour");
 const img = document.getElementById("tour-img");
 const title = document.getElementById("tour-title");
 let current = 0;
@@ -152,9 +157,7 @@ tabs.forEach((t, i) =>
   }),
 );
 // Start auto-play only when the tour is on screen.
-new IntersectionObserver(([e]) => (e.isIntersecting ? autoplay() : clearInterval(timer)), { threshold: 0.3 }).observe(
-  document.querySelector(".tour"),
-);
+if (tour) new IntersectionObserver(([e]) => (e.isIntersecting ? autoplay() : clearInterval(timer)), { threshold: 0.3 }).observe(tour);
 // Preload the other screenshots once the page is idle.
 (window.requestIdleCallback || setTimeout)(() => tabs.forEach((t) => (new Image().src = shot(t.dataset.shot))));
 

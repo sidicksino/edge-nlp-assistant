@@ -948,3 +948,14 @@ cd desktop/src-tauri && cargo build --release --locked --offline   # OK
 ```
 Fresh install, packaged engine, real Hugging Face: voice model downloaded and checked in 16 s, spoken question → text in 0.23 s.
 Not tested here: Windows (the GitHub build runs the voice check on Windows; if whisper.cpp does not load there, the build fails and nothing is published).
+
+## Website: "How it works" page for the presentation (2026-12-10)
+
+The lecturer said there is no time for the PowerPoint: students show their work. So the important explanations from the slides now live on the website, at **https://sino-edge.vercel.app/how-it-works**, written to be read aloud while scrolling.
+
+- `site/how-it-works.html` (new), 6 chapters: 1 the problem (cloud AI vs SINO Edge, goal); 2 quantization (16 → 8 → 4 bits, the 3 llama.cpp steps, sizes 3.09 / 1.65 / 0.99 GB); 3 RAG pipeline (6 steps), why RAG, hybrid search (MiniLM + BM25, reciprocal rank fusion, keywords count double); 4 results (size 3.1×, memory 2.4×, speed 2.2×, 10/10 accuracy; meaning-only 70/80/60% → hybrid 100%, held-out 80 → 90%); 5 the app (architecture: window → local engine on 127.0.0.1 → Qwen / MiniLM + BM25 / Whisper; features incl. voice v0.2.0; screenshot; live demo steps); 6 limits and next steps. Numbers are the same as the slides (`results.csv`).
+- `site/style.css`: styles for the page (charts are HTML bars; no inline styles, so the site's Content-Security-Policy still holds).
+- `site/main.js`: sets the chart bar sizes; the screenshot tour code now skips pages that have no tour.
+- `site/index.html`: "How it works" in the menu, under the download buttons and in the footer.
+
+**Checked (Claude):** local preview at 1440 × 900, light and dark: every chapter, charts animate in when scrolled to, no console errors; home page tour still works.
