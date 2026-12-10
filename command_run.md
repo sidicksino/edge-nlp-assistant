@@ -977,3 +977,19 @@ cd desktop/src-tauri && cargo build --release --locked --offline   # OK, sino-ed
 ```
 Note: the slides' own speaker notes contain "who won the 2022 World Cup", so with this deck that question is treated as on-topic; use another off-topic question in a demo with the deck.
 Not checked here: the new labels in the running window (type-checked only), Windows (stdlib only, the release build's smoke test runs there).
+
+## Version 0.2.2: microphone in the installed Mac app (2026-12-10)
+
+Sidick: in the installed app (v0.2.1) the microphone did nothing, and SINO Edge was missing from System Settings → Privacy & Security → Microphone.
+
+**Cause:** Tauri signs the Mac app with the hardened runtime (`codesign -dv` showed `flags=0x10002(adhoc,runtime)`) and no entitlements. With the hardened runtime, macOS silently refuses the microphone unless the app has the `com.apple.security.device.audio-input` entitlement, so it never asked. In `tauri dev` it worked because the permission belonged to the terminal (Visual Studio Code).
+
+**Fix:** `desktop/src-tauri/Entitlements.plist` with `com.apple.security.device.audio-input`, used through `bundle.macOS.entitlements` in `tauri.bundle.conf.json`. Version 0.2.2 in the same 6 files.
+
+```bash
+cd desktop && npm run package        # SINO Edge_0.2.1_aarch64.dmg built (before the version bump)
+codesign -dv --entitlements - ".../bundle/macos/SINO Edge.app"   # runtime + [Key] com.apple.security.device.audio-input
+codesign --verify --deep --strict ".../SINO Edge.app"            # OK
+cd desktop/src-tauri && cargo build --release --locked --offline  # OK, v0.2.2
+```
+Not checked by Claude: the macOS permission prompt itself (needs a click by Sidick). Windows is not affected (no such permission system for desktop apps).
